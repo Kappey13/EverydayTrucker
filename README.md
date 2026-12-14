@@ -71,6 +71,11 @@ You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an
 - **IFTA CSV export** of trip miles by state and fuel, **backup and restore** (JSON), reset or clear data
 - Works offline; installable on Android and iPhone
 
+## Before release
+
+- **Shrink the Android app (about 48 MB now).** Most of the size is the built-in receipt reader, which ships for four phone chip types. Real phones only need `arm64-v8a` (and `armeabi-v7a` for old phones); `x86`/`x86_64` are only there for the GitHub emulator test. When testing is done: set `ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }` for the published build, give the emulator test its own build, and for the Play Store upload an app bundle (`.aab`), which sends each phone only what it needs.
+- Delete the leftover `diag-mlkit` branch on GitHub.
+
 ## Not built yet (needs a server or native plugins)
 - **Company accounts and syncing**: drivers joining by company code, approvals reaching the owner's phone, server-enforced roles. Today each phone keeps its own data, and the role is picked in Settings. Next step: a backend such as Supabase or Firebase.
 - Real Face ID before Owner mode (`@capacitor-community/biometric-auth` or similar).
