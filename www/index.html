@@ -33,6 +33,14 @@ header{order:0;background:var(--bar);color:var(--bar-ink);padding:calc(12px + va
 .brand img{width:36px;height:36px;border-radius:9px;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .brand b{display:block;font:var(--hw) 20px/1.05 var(--head);text-transform:var(--case)}
 .brand span{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tour{position:fixed;left:12px;right:12px;top:calc(var(--st) + 84px);z-index:60;max-width:520px;margin:0 auto;background:var(--card);color:var(--ink);border:2px solid var(--acc);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.nav-top .tour{top:auto;bottom:calc(16px + var(--sb))}
+.tour b{display:block;font:var(--hw) 20px/1.2 var(--head);margin:4px 0 6px}.tour p{margin:0;line-height:1.45}.tour .btns{margin-top:12px}
+.tour-top{display:flex;justify-content:space-between;align-items:center}.tour-top .btn{min-height:32px}
+.tour-hi{position:relative;z-index:61;outline:3px solid var(--hi);outline-offset:-3px;border-radius:12px;animation:tourp 1.2s ease-in-out infinite}
+@keyframes tourp{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.tour-hi{animation:none}}
+.faq{border-top:1px solid var(--line);padding:10px 0}.faq summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.faq p{margin:6px 0 0}
 .brand{min-width:0}.brand>div{flex:1;min-width:0}.brand b{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:380px){.brand b{font-size:16px}.brand img{width:30px;height:30px}header .seg button{padding:0 8px;font-size:13px}header{gap:8px;padding-left:12px;padding-right:12px}}
 .ib{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
@@ -212,7 +220,7 @@ const L=[
  {n:'Night Cab',d:'True black, mint, extra-large text for night driving',nav:'bottom',home:'list',card:'flat',font:"'Atkinson Hyperlegible',sans-serif",head:"'Atkinson Hyperlegible',sans-serif",hw:700,rad:'12px',fs:'18px',c:{bg:'#000000',ink:'#f5f5f5',muted:'#a8a8a8',card:'#141414',line:'#2a2a2a',acc:'#5fe3a1',ai:'#00281a',bar:'#000000',bi:'#ffffff',hi:'#ff8a65'}},
  {n:'Asphalt',d:'Charcoal road, sky blue, raised cards',nav:'bottom',home:'grid',card:'raised',font:"'IBM Plex Sans',sans-serif",head:"'IBM Plex Sans',sans-serif",hw:700,rad:'8px',c:{bg:'#1d1f22',ink:'#e9edf1',muted:'#9aa3ad',card:'#272a2e',line:'#373b41',acc:'#4fb3ff',ai:'#04223a',bar:'#16181a',bi:'#ffffff',hi:'#ff6b6b'}}
 ];
-const I={cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 16V10a4 4 0 0 1 4-4h6M18 8v6a4 4 0 0 1-4 4H8"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',truck:'<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',check:'<path d="M4 12l5 5L20 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',fuel:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 7h4"/>',receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',inbox:'<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>',chev:'<path d="M9 6l6 6-6 6"/>',back:'<path d="M15 6l-6 6 6 6"/>',play:'<path d="M7 5l12 7-12 7z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="1"/>',users:'<circle cx="9" cy="7" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>'};
+const I={cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 16V10a4 4 0 0 1 4-4h6M18 8v6a4 4 0 0 1-4 4H8"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',truck:'<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',check:'<path d="M4 12l5 5L20 6"/>',gear:'<path d="M19.36 10.12 L21.87 10.41 L21.87 13.59 L19.36 13.88 L18.54 15.88 L20.11 17.85 L17.85 20.11 L15.88 18.54 L13.88 19.36 L13.59 21.87 L10.41 21.87 L10.12 19.36 L8.12 18.54 L6.15 20.11 L3.89 17.85 L5.46 15.88 L4.64 13.88 L2.13 13.59 L2.13 10.41 L4.64 10.12 L5.46 8.12 L3.89 6.15 L6.15 3.89 L8.12 5.46 L10.12 4.64 L10.41 2.13 L13.59 2.13 L13.88 4.64 L15.88 5.46 L17.85 3.89 L20.11 6.15 L18.54 8.12Z"/><circle cx="12" cy="12" r="3.2"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',fuel:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 7h4"/>',receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',inbox:'<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>',chev:'<path d="M9 6l6 6-6 6"/>',back:'<path d="M15 6l-6 6 6 6"/>',play:'<path d="M7 5l12 7-12 7z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="1"/>',users:'<circle cx="9" cy="7" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -222,13 +230,19 @@ const today=new Date();
 const fmtDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const TODAY=fmtDay(today);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const dLeft=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((new Date(y,m-1,d)-new Date(today.getFullYear(),today.getMonth(),today.getDate()))/864e5)};
+const dLeft=s=>{const [y,m,d]=String(s).split('-').map(Number);const n=new Date();return Math.round((new Date(y,m-1,d)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
+const fmtDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+// Expiration chip: days left counted from today, so a renewed paper shows its new count right away.
+const expChip=d=>{if(!d)return '<span class="chip">No date</span>';const x=dLeft(d),pl=n=>n+' day'+(n===1?'':'s');return x<0?`<span class="chip w">Expired ${pl(-x)} ago</span>`:x===0?'<span class="chip w">Expires today</span>':`<span class="chip ${x<=30?'w':''}">${pl(x)} left</span>`};
+const PAPER_TYPES=['CDL','Medical card','TWIC card','Hazmat endorsement','Passport card','Drug test','Other'];
 const STATES='AL AZ AR CA CO CT DC DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const SAMPLE_NOTE0='Includes sample data · reset or clear it in Settings';
 
 /* ---------- Sample data (first launch) ---------- */
-const D=[{id:'d0',n:'You (owner)',e:'1001',r:.65},{id:'d1',n:'Marcus Hill',e:'1042',r:.62},{id:'d2',n:'Dana Ortiz',e:'1057',r:.60},{id:'d3',n:'Lee Carter',e:'1063',r:.60}];
+const isoIn=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const D=[{id:'d0',n:'You (owner)',e:'1001',r:.65,pp:[{k:'CDL',no:'',exp:isoIn(870)},{k:'Medical card',no:'',exp:isoIn(78)}]},{id:'d1',n:'Marcus Hill',e:'1042',r:.62,pp:[{k:'CDL',no:'',exp:isoIn(612)},{k:'Medical card',no:'',exp:isoIn(21)}]},{id:'d2',n:'Dana Ortiz',e:'1057',r:.60,pp:[{k:'CDL',no:'',exp:isoIn(1290)},{k:'Medical card',no:'',exp:isoIn(-6)}]},{id:'d3',n:'Lee Carter',e:'1063',r:.60,pp:[{k:'CDL',no:'',exp:isoIn(340)},{k:'Medical card',no:'',exp:isoIn(178)}]}];
+const dpp=id=>{const d=D.find(x=>x.id===id);if(!d)return [];if(!Array.isArray(d.pp))d.pp=[];return d.pp};
 const dn=id=>(D.find(d=>d.id===id)||{n:id?'Former driver':'No driver'}).n;
 const emp=id=>(D.find(d=>d.id===id)||{}).e||'';
 const CO0='Lone Oak Freight';
@@ -276,6 +290,7 @@ const SCANS={
  fuel:{t:'Fuel receipt',ic:'fuel',f:[['Seller',"Love's Travel Stop #284"],['Address','Amarillo, TX'],['Date',TODAY],['Gallons','142.6'],['Price/gal','$3.89'],['Total','$554.71'],['Fuel type','Diesel'],['Tax paid','Included'],['Unit','112']],u:['Tax paid'],to:'Unit 112 › Fuel · current trip · IFTA Q4 2026',k:'fuel'},
  repair:{t:'Repair invoice',ic:'wrench',f:[['Shop','Panhandle Diesel Repair'],['Date',TODAY],['Odometer','412,610'],['Work','Oil and filter, chassis grease'],['Parts','$212.40'],['Labor','$165.00'],['Total','$377.40']],u:['Odometer'],to:'Unit 112 › Maintenance · resets Oil and filter and Chassis grease',k:'repair'},
  bol:{t:'Bill of lading',ic:'file',f:[['BOL #','BL-448210'],['Shipper','High Plains Foods, Amarillo TX'],['Consignee','Midwest Grocers DC, Wichita KS'],['Pieces','22 pallets'],['Weight','41,800 lb'],['Signed','Yes (POD)']],u:['Weight'],to:'Load 7731 · marks it delivered',k:'bol'},
+ paper:{t:'CDL or medical card',ic:'file',f:[['Paper','Medical card'],['Name','Your name'],['Number',''],['Expires',isoIn(730)]],u:['Expires'],to:'Driver › Papers',k:'paper'},
  toll:{t:'Toll receipt',ic:'receipt',f:[['Vendor','Kansas Turnpike'],['Date',TODAY],['Location','Wichita, KS'],['Amount','$27.50']],u:[],to:'Current trip › Expenses',k:'expense'}
 };
 const WK0=[['Mon',412],['Tue',388],['Wed',0],['Thu',455],['Fri',501],['Sat',428]];
@@ -292,7 +307,7 @@ const tripMi=e=>e.k==='trip'&&e.st?Object.values(e.st).reduce((a,b)=>a+b,0):0;
 const DV=['Brakes and air lines','Tires and wheels','Lights and reflectors','Coupling and fifth wheel','Steering','Horn, wipers and mirrors','Fluid leaks','Emergency equipment'];
 const GOAL=4500,DET_RATE=50,DET_FREE=120;
 const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0,last:null,est:0});
-let S={co:CO0,code:'LOF-4827',goal:GOAL,setup:false,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
+let S={tour:null,toured:false,co:CO0,code:'LOF-4827',goal:GOAL,setup:false,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
 
 /* ---------- Saving on the phone ---------- */
 const KEY='rl-data-v1';
@@ -380,17 +395,41 @@ const wkBars=()=>{const td=isoDay(),now=E.filter(e=>e.d===ME()&&e.date===td).red
 const quickActs=()=>{const acts=[['scan','scan','Scan','Receipt, invoice or BOL'],['fuel','fuel','Fuel','Log a fill-up'],['receipt','expense','Expense','Tolls, scales, meals'],['route','trip',S.trip.on?'End trip':'Start trip',S.trip.on?num(S.trip.mi)+' mi so far':(S.trip.auto?'Auto-start is on':'Manual start')]];return `<div class="acts">${acts.map(([i,a,l,s])=>`<button class="act" data-a="${a==='trip'||a==='scan'?'go':'quick'}" data-v="${a}">${ic(i)}<span class="lbl">${l}<small>${s}</small></span><span class="chev">${ic('chev')}</span></button>`).join('')}</div>`};
 const liveBar=()=>S.trip.on?`<div class="live"><span class="dot"></span>Trip running · ${S.trip.mi.toFixed(1)} mi · in ${esc(S.trip.cur||'TX')}</div>`:'';
 
+// Adds or renews a driver's paper. A paper of the same kind is replaced, so the countdown starts over from the new date.
+function savePaper(id,q,i){
+ const pp=dpp(id),at=i!==undefined&&i!=='new'?i:pp.findIndex(x=>x.k===q.k),old=at>=0?pp[at]:null;
+ if(old)pp[at]={...old,...q,prev:old.exp||old.prev,up:isoDay()};else pp.push({...q,up:isoDay()});
+ DOCS.unshift({k:'Driver papers',n:`${q.k} · ${dn(id)} · ${old?(old.exp&&dLeft(old.exp)<0?'renewed':'updated'):'added'}, expires ${fmtDate(q.exp)}`,f:'Driver › Papers',w:TODAY,date:isoDay(),x:[q.k,q.no,'expires '+q.exp].join(' '),o:id});
+ const x=dLeft(q.exp);toast(`${q.k} ${old?(old.exp&&dLeft(old.exp)<0?'renewed':'updated'):'added'} · ${x<0?'still expired':x===0?'expires today':x+' day'+(x===1?'':'s')+' left'}`);
+}
+/* First-time tour: walks through each tab on the real screens. */
+const TOUR={home:['Home','Your week at a glance: cost per mile, MPG and miles. Tap Fuel or Expense to log one in seconds. Your next service and any paper about to expire show here too.'],
+ fleet:['Fleet','Your whole fleet: who is driving what, what needs approval, and alerts for service, truck papers and driver papers.'],
+ trip:['Trip','Do your pre-trip inspection, then start a trip. Miles are split by state for IFTA as you drive. The detention timer is at the bottom: tap Arrived when you check in.'],
+ scan:['Scan','Take a photo of a fuel receipt, repair bill, BOL, toll, or your CDL or medical card. The app fills in the form, you check it, and it is filed.'],
+ pay:['My Pay','What you have earned this week: miles times your rate, plus expenses coming back to you.'],
+ money:['Money','Invoices and your weekly goal. Tap New invoice when you deliver a load. Unpaid invoices and money to set aside for tax are at the top.'],
+ appr:['Approvals','Fuel and expenses your drivers send in wait here for you to approve or send back.'],
+ trucks:['Trucks','Maintenance countdowns and truck paper expirations. Tap Edit truck to change the details, or Renew when you get new paperwork.'],
+ docs:['Docs','Your papers (CDL, medical card and more) with the days left on each. When you renew one, tap Renew and enter the new date. Every scanned document is below.'],
+ set:['Settings','The gear at the top. Your name and company, drivers, the look of the app, backups, and this tour again.']};
+const tourSteps=()=>[['intro','Welcome aboard','Here is a quick tour of each part of the app. It takes about a minute.'],...tabs().map(([v,l])=>[v,l,TOUR[v==='home'&&ownerView()?'fleet':v][1]]),...(tabs().some(x=>x[0]==='set')?[]:[['set','Settings',TOUR.set[1]]]),['done',"You're set",'Find this tour any time in Settings › How to use the app. Drive safe.']];
+function tourCard(){
+ if(S.tour==null)return '';const st=tourSteps(),i=Math.min(S.tour,st.length-1),[v,title,body]=st[i];
+ return `<div class="tour" role="dialog" aria-label="App tour"><div class="tour-top"><span class="mut">${i+1} of ${st.length}</span><button class="btn sm gh" data-a="tourend">Skip tour</button></div><b>${esc(title)}</b><p>${esc(body)}</p>
+ <div class="btns">${i?'<button class="btn gh" data-a="tour" data-v="-1">Back</button>':''}<button class="btn" data-a="tour" data-v="1">${i===st.length-1?'Done':'Next'}</button></div></div>`;
+}
 function welcome(){
  if(!SAMPLE()||S.setup||S.role==='cd')return '';
  return `<div class="card" style="margin-bottom:14px;border:2px solid var(--acc)"><b style="font-size:1.1em">Welcome to Everyday Trucker</b><p class="mut" style="margin-top:4px">You're looking at sample data so you can see how it works. Ready to put in your own?</p>
  <div class="btns"><button class="btn" data-a="setup" data-v="oo">I drive my own truck</button><button class="btn" data-a="setup" data-v="od">I run a fleet</button></div>
- <div class="btns" style="margin-top:6px"><button class="btn sm gh" data-a="setupskip">Look around first</button></div></div>`;
+ <div class="btns" style="margin-top:6px"><button class="btn sm gh" data-a="tour" data-v="start">${ic('help')}Take the tour</button><button class="btn sm gh" data-a="setupskip">Look around first</button></div></div>`;
 }
 function home(){
  if(ownerView())return welcome()+fleet();
  if(S.role==='cd')return cdHome();
  const w=week(),t=w.t,n=nextSvc(t);
- return `${welcome()}<section class="hero"><p style="opacity:.85">Cost per mile this week</p><div class="big">${w.miles?usd(w.cpm):'—'}</div>
+ return `${welcome()}${paperWarn()}<section class="hero"><p style="opacity:.85">Cost per mile this week</p><div class="big">${w.miles?usd(w.cpm):'—'}</div>
  <div class="stats"><div><b>${w.miles?usd(w.ppm):'—'}</b><span>Profit per mile</span></div><div><b>${w.mpg?w.mpg.toFixed(1):'—'}</b><span>MPG</span></div><div><b>${num(w.miles)}</b><span>Miles</span></div></div>
  ${wkBars()}</section>
  ${liveBar()}${quickActs()}
@@ -401,7 +440,7 @@ function home(){
 }
 function cdHome(){
  const st=stmt(ME()),t=myTruck(),n=nextSvc(t);
- return `<section class="hero"><p style="opacity:.85">Your pay this week so far</p><div class="big">${usd(st.tot)}</div>
+ return `${paperWarn()}<section class="hero"><p style="opacity:.85">Your pay this week so far</p><div class="big">${usd(st.tot)}</div>
  <div class="stats"><div><b>${num(st.mi)}</b><span>Miles</span></div><div><b>${st.p.loads}</b><span>Loads</span></div><div><b>${usd(st.owed+st.wait.reduce((a,e)=>a+e.a,0))}</b><span>Owed back to you</span></div></div>
  ${wkBars()}</section>
  ${liveBar()}${quickActs()}
@@ -434,7 +473,8 @@ function payroll(){
 function fleet(){
  const c=s=>T.filter(t=>t.st===s).length,pend=E.filter(e=>e.s==='Pending').length;
  const alerts=[];
- T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{if(!d)return;const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:`${p} expires in ${x} days`])})});
+ T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{if(!d)return;const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:x===0?`${p} expires today`:`${p} expires in ${x} days`])})});
+ D.forEach(d=>dpp(d.id).forEach(q=>{if(!q.exp)return;const x=dLeft(q.exp);if(x<=45)alerts.push([d.n,x<0?`${q.k} expired ${-x} days ago`:x===0?`${q.k} expires today`:`${q.k} expires in ${x} days`])}));
  return `<section class="hero"><p style="opacity:.85">Company code</p><div class="code">${esc(S.code)}</div><p style="margin-top:6px;opacity:.85">Drivers join with this code and their employee number.</p>
  <div class="btns"><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="copycode">Copy code</button><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="newcode">New code</button></div></section>
  <div class="sgrid"><div class="card"><b>${c('Assigned')+c('Temporary')}</b><span>On the road</span></div><div class="card"><b>${c('Spare')}</b><span>Spare</span></div><div class="card"><b>${c('In shop')}</b><span>In shop</span></div><div class="card"><b>${pend}</b><span>To approve</span></div></div>
@@ -497,13 +537,13 @@ function scan(){
  <label class="drop card" for="file">${ic('scan')}<h3 style="margin-top:8px">Take a photo or choose a file</h3><p class="mut">Receipts, repair invoices, BOLs, rate cons, truck and driver papers</p><input id="file" type="file" accept="image/*,application/pdf" capture="environment"></label>
  <h2>What is it?</h2><p class="mut" style="margin-bottom:10px">Pick the type first and the photo opens its form. Or try a sample.</p>
  <div class="chips" style="flex-wrap:wrap;margin-bottom:12px">${Object.entries(SCANS).map(([k,v])=>`<button data-a="stype" data-v="${k}" aria-pressed="${S.stype===k}">${v.t}</button>`).join('')}</div>
- <div class="acts" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">${Object.entries(SCANS).map(([k,v])=>`<button class="act" data-a="sample" data-v="${k}">${ic(v.ic)}<span class="lbl">Sample ${v.t.toLowerCase()}</span></button>`).join('')}</div>`;
+ <div class="acts" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">${Object.entries(SCANS).map(([k,v])=>`<button class="act" data-a="sample" data-v="${k}">${ic(v.ic)}<span class="lbl">Sample ${k==='paper'?'CDL or medical card':v.t.toLowerCase()}</span></button>`).join('')}</div>`;
  const v=SCANS[sc.k];
  if(sc.step==='read'||sc.step==='ocr')return `<div class="card" style="text-align:center"><h3>${sc.step==='ocr'?'Reading the receipt…':`Opening ${sc.name?esc(sc.name):'document'}…`}</h3><div class="prog"><i></i></div><p class="mut">${sc.step==='ocr'?'On this phone, nothing is uploaded':'Getting the form ready'}</p></div>`;
  return `<h2 style="margin-top:4px">${v.t}</h2>
  ${sc.img?`<img class="shot" src="${sc.img}" alt="Your photo">`:`<div class="paper" aria-label="Sample receipt"><b>${esc(v.f[0][1])}</b><br>${v.f.slice(1,4).map(f=>esc(f[1])).join('<br>')}<hr>${v.f.slice(4).map(f=>esc(f[0])+' '+esc(f[1])).join('<br>')}</div>`}
  ${sc.name?`<p class="mut" style="text-align:center;margin-bottom:10px">${sc.vals?(sc.got?`Read from your photo. Check ${hl(sc).length?'the highlighted numbers':'every field'} before saving.`:sc.wait?'The receipt reader is still downloading to this phone. Fill this one in, and try scanning again in a few minutes with signal.':'Couldn\'t read this photo. Fill in the details, or retake it flat, close and in good light.'):OCR?`Fill in the details from ${esc(sc.name)}.`:`Fill in the details from ${esc(sc.name)}. Automatic reading works in the Android app.`}</p>`:''}
- <div class="card">${v.f.map(([l,x],i)=>{const r=sc.vals&&sc.vals[l];return `<div class="fld ${!sc.name&&v.u.includes(l)||hl(sc).includes(l)?'warn':''}"><label for="f${i}">${l}</label><input id="f${i}" type="text" ${r?`value="${esc(r)}"`:sc.name&&!/Date/.test(l)?`placeholder="${esc(x)}"`:`value="${esc(x)}"`}></div>`}).join('')}
+ <div class="card">${v.f.map(([l,x],i)=>{const r=sc.vals&&sc.vals[l];if(v.k==='paper'&&l==='Paper')return `<div class="fld"><label for="f${i}">${l}</label><select id="f${i}">${PAPER_TYPES.map(o=>`<option ${o===x?'selected':''}>${o}</option>`).join('')}</select></div>`;if(v.k==='paper'&&l==='Name')x=dn(ME());if(v.k==='paper'&&l==='Expires')return `<div class="fld warn"><label for="f${i}">Expires on</label><input id="f${i}" type="date" value="${sc.name?'':esc(x)}"></div>`;return `<div class="fld ${!sc.name&&v.u.includes(l)||hl(sc).includes(l)?'warn':''}"><label for="f${i}">${l}</label><input id="f${i}" type="text" ${r?`value="${esc(r)}"`:sc.name&&!/Date/.test(l)?`placeholder="${esc(x)}"`:`value="${esc(x)}"`}></div>`}).join('')}
  ${!sc.name&&v.u.length?`<p class="mut" style="margin-top:6px">Check the highlighted field${v.u.length>1?'s':''}.</p>`:''}</div>
  <div class="card"><p class="mut">Files to</p><b>${esc(v.to.replace('Unit 112',myTruck().u))}</b>${S.role==='cd'?'<p class="mut">Goes to the office for approval</p>':''}</div>
  <div class="btns"><button class="btn gh" data-a="retake">Retake</button><button class="btn" data-a="savescan">${ic('check')}Save</button></div>`;
@@ -543,15 +583,22 @@ function truck(t){
  <div class="card">${t.svc.map((s,i)=>{const x=svcInfo(t,s);return `<div class="row"><div class="grow"><b>${esc(s.n)}</b><span class="mut">${svcTxt(s)}</span><span class="mut" style="display:block">${x.left<0?num(-x.left)+' mi overdue':num(x.left)+' mi left'}</span><div class="bar"><i class="${x.w?'w':''}" style="width:${x.pct}%"></i></div></div><button class="btn sm gh" data-a="logsvc" data-v="${i}">Log</button></div>`}).join('')||'<p class="mut">No services scheduled.</p>'}</div>
  ${(t.open||[]).length?`<h2>Open repairs</h2><div class="card">${t.open.map((o,i)=>`<div class="row"><span class="tile" style="color:var(--hi)">${ic('wrench')}</span><div class="grow"><b>${esc(o)}</b><span class="mut">Reported on an inspection</span></div>${ed?`<button class="btn sm gh" data-a="fixed" data-v="${i}">Fixed</button>`:''}</div>`).join('')}</div>`:''}
  <h2>Papers</h2>
- <div class="card">${t.pp.map(([p,d])=>{if(!d)return `<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">No date yet${ed?' · add it under Edit truck':''}</span></div></div>`;const x=dLeft(d);return `<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">Expires ${esc(d)}</span></div><span class="chip ${x<=45?'w':''}">${x<0?'Expired':x+' days'}</span></div>`}).join('')||'<p class="mut">No papers listed.</p>'}</div>
+ <div class="card">${t.pp.map(([p,d],i)=>`<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">${d?'Expires '+fmtDate(d):'No date yet'}</span>${ed?`<button class="btn sm gh" style="margin-top:6px;min-height:34px" data-a="tpaper" data-v="${i}">${d&&dLeft(d)<0?'Renew':'Update'}</button>`:''}</div>${expChip(d)}</div>`).join('')||'<p class="mut">No papers listed.</p>'}</div>
  ${own?`<h2>Assignment history</h2>
  <div class="card">${t.h.slice().reverse().map(([d,w,o])=>`<div class="row"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">From ${esc(w)} · odometer ${num(o)}</span></div></div>`).join('')}</div>`:''}`;
 }
 
+function papersCard(id,own){
+ const pp=dpp(id);
+ return `<div class="card">${pp.map((q,i)=>`<div class="row"><span class="tile">${ic('file')}</span><div class="grow"><b>${esc(q.k)}</b><span class="mut">${[q.no?'No. '+esc(q.no):'',q.exp?'Expires '+fmtDate(q.exp):'No date'].filter(Boolean).join(' · ')}</span><button class="btn sm gh" style="margin-top:6px;min-height:34px" data-a="paper" data-v="${id}:${i}">${q.exp&&dLeft(q.exp)<0?'Renew':'Update'}</button></div>${expChip(q.exp)}</div>`).join('')||`<p class="mut">${own?'No papers yet. Add your CDL and medical card so you get a warning before they expire.':'No papers on file.'}</p>`}
+ <div class="btns"><button class="btn sm" data-a="paper" data-v="${id}:new">${ic('file')}Type it in</button><button class="btn sm gh" data-a="scanpaper">${ic('scan')}Scan it</button></div></div>`;
+}
+const paperWarn=()=>{const bad=dpp(ME()).filter(q=>q.exp&&dLeft(q.exp)<=30);return bad.length?`<div class="card" style="margin-bottom:14px;border:2px solid var(--hi)"><b>${bad.some(q=>dLeft(q.exp)<0)?'A paper has expired':'Papers expiring soon'}</b>${bad.map(q=>`<div class="row" style="border:0;padding:6px 0 0"><div class="grow">${esc(q.k)}</div>${expChip(q.exp)}</div>`).join('')}<button class="btn sm" style="margin-top:10px" data-a="go" data-v="docs">Update my papers</button></div>`:''};
 function docs(){
  const cats=S.role==='cd'?['All','Fuel','Repair','BOL','Expense','Driver papers']:['All','Fuel','Repair','BOL','Expense','Truck papers','Driver papers','Inbox'];
  const cd=S.role==='cd',inbox=cd?0:DOCS.filter(d=>d.k==='Inbox').length;
- return `<input id="q" type="search" placeholder="Search all documents" aria-label="Search documents" value="${esc(S.q)}">
+ const own=ownerView(),pap=own?D.map(d=>`<h3 style="margin:12px 0 6px">${esc(d.n)}</h3>${papersCard(d.id,0)}`).join(''):papersCard(ME(),1);
+ return `<h2 style="margin-top:4px">${own?'Driver papers':'Your papers'}</h2>${pap}<h2>All documents</h2><input id="q" type="search" placeholder="Search all documents" aria-label="Search documents" value="${esc(S.q)}">
  <div class="chips" style="margin-top:12px">${cats.map(c=>`<button data-a="filt" data-v="${c}" aria-pressed="${S.f===c}">${c}${c==='Inbox'&&inbox?' ('+inbox+')':''}</button>`).join('')}</div>
  <div class="card" id="dl" style="margin-top:12px">${docList()}</div>
  ${cd?'<p class="mut" style="margin-top:10px">You see only documents you scanned and your own papers.</p>':'<div class="btns"><button class="btn gh" data-a="packet">Export IFTA miles and fuel (CSV)</button></div>'}
@@ -575,6 +622,9 @@ function settings(){
  <div class="card">${ROLES().map(([v,l,x])=>`<label class="opt"><input type="radio" name="role" data-a="role" data-v="${v}" ${S.role===v?'checked':''}><span><b>${l}</b><span class="mut" style="display:block">${x}</span></span></label>`).join('')}</div>
  <h2>Choose a look</h2><p class="mut" style="margin-bottom:12px">Each look sets its own layout, theme and colors.</p>
  <div class="looks">${L.map((k,i)=>`<button class="lk" data-a="look" data-v="${i}" aria-pressed="${S.look===i}"><div class="pv" style="background:${k.img||k.c.bg}"><div class="pb" style="background:${k.c.bar};border:1px solid ${k.c.line}"></div><div class="pc" style="background:${k.c.card};border-radius:${k.rad}"><span class="pa" style="background:${k.c.acc}"></span><span class="pt" style="font-family:${esc(k.head)};color:${k.c.ink}">$1.24</span></div><div class="pb" style="background:${k.c.acc};width:100%;margin-top:auto;border-radius:4px"></div></div><div class="nm"><b>${i+1}. ${k.n}</b><span>${k.d}</span></div></button>`).join('')}</div>
+ <h2>How to use the app</h2>
+ <div class="card"><div class="btns" style="margin-top:0"><button class="btn" data-a="tour" data-v="start">${ic('help')}Start the tour</button></div>
+ ${[['Put in your truck','Trucks tab (My Truck) › tap the truck › Edit truck. Enter the unit, odometer and the dates your papers expire.'],['Log fuel or an expense','Home › Fuel or Expense. Pick the state you bought fuel in so it counts for IFTA. Or scan the receipt.'],['Track a trip for IFTA','Trip › Start trip. Miles split by state as you drive. End trip when you stop for the day.'],['Add your CDL and medical card','Docs › Your papers › Type it in, or Scan it. You get a warning 30 days before one expires.'],['Renew a paper after it expires','Docs › Your papers › Renew. Enter the new expiration date and the days left start over.'],['Bill a load','Money › New invoice. Detention from the timer is filled in for you.'],['Keep your data safe','Settings › Download backup. Restore it on a new phone with Restore backup.']].map(([q,a])=>`<details class="faq"><summary>${q}</summary><p class="mut">${a}</p></details>`).join('')}</div>
  <h2>Your account</h2>
  <div class="card">${S.role==='od'?`<div class="row"><div class="grow"><b>I also drive</b><span class="mut">${[emp('d0')?'Employee '+esc(emp('d0')):'',T.find(x=>x.d==='d0')?esc(T.find(x=>x.d==='d0').u):''].filter(Boolean).join(' · ')}${emp('d0')||T.some(x=>x.d==='d0')?' · ':''}confirm to switch to Owner</span></div><span class="chip">On</span></div>`:''}<div class="row"><div class="grow"><b>Trip start default</b><span class="mut">Company default for drivers</span></div><span class="chip">${S.trip.auto?'Auto':'Manual'}</span></div></div>
  <h2>Your data</h2>
@@ -603,6 +653,14 @@ function installCard(){
 function modal(){
  const m=S.modal;if(!m)return '';
  const t=T.find(x=>x.id===S.tid)||myTruck();
+ if(m.k==='paper'){const tr=m.t!==undefined,tk=tr?T.find(x=>x.id===m.t):null,q=tr?{k:tk.pp[m.i][0],no:'',exp:tk.pp[m.i][1]}:(m.i==='new'?{k:'Medical card',no:'',exp:''}:dpp(m.d)[m.i]),other=!tr&&q.k&&!PAPER_TYPES.includes(q.k);
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Paper"><h3>${m.i==='new'?'Add a paper':(q.exp&&dLeft(q.exp)<0?'Renew ':'Update ')+esc(q.k)}</h3><p class="mut">${tr?esc(tk.u):esc(dn(m.d))}${q.exp?` · now expires ${fmtDate(q.exp)}`:''}</p>
+ ${tr?'':`<div class="fld"><label for="pk">Paper</label><select id="pk">${PAPER_TYPES.map(x=>`<option ${x===(other?'Other':q.k)?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="fld"><label for="pn">Name if Other</label><input id="pn" type="text" maxlength="40" value="${other?esc(q.k):''}"></div>
+ <div class="fld"><label for="pno">Number (optional)</label><input id="pno" type="text" maxlength="30" value="${esc(q.no||'')}"></div>`}
+ <div class="fld"><label for="pex">${m.i==='new'?'Expires on':'New expiration date'}</label><input id="pex" type="date" value="${esc(q.exp||'')}"></div>
+ <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="paper2">Save</button></div>
+ ${!tr&&m.i!=='new'?`<div class="btns"><button class="btn gh sm" data-a="paperdel">Remove this paper</button></div>`:''}</div>`}
  if(m.k==='setup'){const fl=m.v==='od';
   return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Set up"><h3>${fl?'Set up your fleet':'Set up your truck'}</h3><p class="mut">This clears the sample data. ${fl?'Start with the truck you drive. You add your other trucks and drivers after, in Owner mode.':'You can change any of this later.'}</p>
  <div class="fld"><label for="su_me">Your name</label><input id="su_me" type="text" maxlength="50" autocomplete="name"></div>
@@ -705,6 +763,8 @@ function render(){
  const dr=$('#dr');dr.className=S.drawer?'open':'';
  dr.innerHTML=S.drawer?`<div class="panel" role="dialog" aria-label="Menu"><button data-a="drawer">${ic('x')}Close</button>${tabs().concat(S.mode==='driver'||S.role!=='od'?[['set','Settings','gear']]:[]).map(([v,l,i])=>`<button data-a="go" data-v="${v}" aria-current="${S.scr===v}">${ic(i)}${l}</button>`).join('')}</div>`:'';
  const md=$('#md');md.className=S.modal?'open':'';md.innerHTML=modal();
+ let tr=$('#tourbox');if(!tr){tr=document.createElement('div');tr.id='tourbox';document.body.appendChild(tr)}tr.innerHTML=tourCard();
+ document.querySelectorAll('.tour-hi').forEach(x=>x.classList.remove('tour-hi'));if(S.tour!=null){const tv=tourSteps()[Math.min(S.tour,tourSteps().length-1)][0];const el=tv==='set'&&!tabs().some(x=>x[0]==='set')?document.querySelector('header [data-v=set]'):document.querySelector(`#nv [data-v=${tv}]`);if(el)el.classList.add('tour-hi')}
  save();
 }
 // Re-render only when the person isn't typing, so live updates don't wipe a field.
@@ -841,6 +901,9 @@ document.addEventListener('click',ev=>{
   case 'sample':S.scan={k:v,step:'read'};render();setTimeout(()=>{if(S.scan){S.scan.step='ok';render()}},700);return;
   case 'retake':S.scan=null;break;
   case 'savescan':{const sc=SCANS[S.scan.k],vals=sc.f.map((_,i)=>$('#f'+i).value.trim()),tk=myTruck();
+   if(sc.k==='paper'){if(!vals[3]){toast('Enter the expiration date printed on it');return}const who=ownerView()&&D.find(d=>d.n.toLowerCase()===vals[1].toLowerCase())||D.find(d=>d.id===ME())||D[0];
+    const x=dLeft(vals[3]);if(x<0&&S.scan.check!==vals[3]){S.scan.check=vals[3];toast(`That date already passed · check it, or tap Save again`);return}
+    savePaper(who.id,{k:vals[0],no:vals[2],exp:vals[3]});S.scan=null;S.scr='docs';render();return}
    if(!vals[0]){toast('Fill in at least the '+sc.f[0][0].toLowerCase());return}
    const tot=parseFloat((vals[sc.f.findIndex(f=>/Total|Amount/.test(f[0]))]||'0').replace(/[^0-9.]/g,''))||0;
    if(sc.k!=='bol')E.push({id:Date.now(),k:sc.k,v:vals[0]+(sc.k==='fuel'&&vals[1]?', '+vals[1]:''),a:tot,g:sc.k==='fuel'?parseFloat(vals[3])||0:0,d:ME(),t:tk.id,w:TODAY,date:isoDay(),s:S.role==='cd'?'Pending':'Self-approved',paid:S.role==='cd'&&sc.k==='expense'?'driver':undefined});
@@ -852,7 +915,18 @@ document.addEventListener('click',ev=>{
   case 'tst':if((v==='Assigned')&&!t.d){toast('Use Transfer to give this truck a driver');return}if(v==='Spare'||v==='Out of service')t.d=null;t.st=v;toast(`${t.u} is now ${v}`);break;
   case 'tx':if(!D.some(d=>d.id!==t.d)){toast('Add a driver first, in Settings');return}S.modal={k:'tx'};break;
   case 'tadd':S.modal={k:'tedit',add:true};break;
+  case 'paper':{const [d,i]=v.split(':');S.modal={k:'paper',d,i:i==='new'?'new':+i};break}
+  case 'tpaper':S.modal={k:'paper',t:t.id,i:+v};break;
+  case 'scanpaper':S.stype='paper';S.scan=null;S.scr='scan';window.scrollTo(0,0);toast('Pick a photo of the paper, or take one');break;
+  case 'paperdel':{const m=S.modal,pp=dpp(m.d),q=pp[m.i];pp.splice(m.i,1);S.modal=null;render();toast(`${q.k} removed`);return}
+  case 'paper2':{const m=S.modal,exp=$('#pex').value;if(!exp){toast('Pick the expiration date');return}
+   const x=dLeft(exp);if(x<0&&m.check!==exp){m.check=exp;toast(`That date already passed ${-x} day${x===-1?'':'s'} ago · check it, or tap Save again`);return}
+   if(m.t!==undefined){const tk=T.find(y=>y.id===m.t),name=tk.pp[m.i][0];tk.pp[m.i][1]=exp;DOCS.unshift({k:'Truck papers',n:`${name} · ${tk.u} · expires ${fmtDate(exp)}`,f:`${tk.u} › Documents`,w:TODAY,date:isoDay(),x:'expires '+exp,o:ME()});S.modal=null;render();toast(`${name} updated · ${dLeft(exp)<0?'still expired':dLeft(exp)+' days left'}`);return}
+   const pk=$('#pk').value,k=pk==='Other'?($('#pn').value.trim()||'Other paper'):pk,no=$('#pno').value.trim();
+   savePaper(m.d,{k,no,exp},m.i);S.modal=null;render();return}
   case 'setup':S.modal={k:'setup',v};break;
+  case 'tour':{if(v==='start'){S.tour=0;S.modal=null;S.drawer=false}else S.tour=(S.tour||0)+(+v);const st=tourSteps();if(S.tour>=st.length){S.tour=null;S.toured=true;S.scr='home';break}if(S.tour<0)S.tour=0;const tv=st[S.tour][0];S.scr=tv==='intro'||tv==='done'?'home':tv;S.tid=null;window.scrollTo(0,0);break}
+  case 'tourend':S.tour=null;S.toured=true;break;
   case 'setupskip':S.setup=true;toast('Set up any time: Settings › Clear all entries, then edit your truck');break;
   case 'setup2':{const me=$('#su_me').value.trim(),co=$('#su_co').value.trim(),u=$('#su_u').value.trim()||'Unit 1',yr=+$('#su_y').value||'',mk=$('#su_mk').value.trim(),os=$('#su_o').value.trim(),odo=Math.round(+os);
    if(!me){toast('Enter your name');return}
@@ -861,7 +935,7 @@ document.addEventListener('click',ev=>{
    resetData(true);
    put(T,[{id:'t1',u,y:yr,mk,vin:'',odo,st:'Assigned',d:'d0',svc:svcSet(odo,odo,odo),pp:PAPERS.map(p=>[p,'']),open:[],h:[['d0',TODAY,odo]]}]);
    put(D,[{id:'d0',n:me,e:'',r:0}]);for(const k in MI)delete MI[k];MI.d0=0;
-   S.co=co;S.code=newCode(co);S.role=v;S.mode='driver';S.setup=true;S.scr='home';S.tid=null;S.modal=null;render();
+   S.co=co;S.code=newCode(co);S.role=v;S.mode='driver';S.setup=true;S.scr='home';S.tid=null;S.modal=null;S.tour=0;render();
    toast(v==='od'?'All set · switch to Owner to add trucks and drivers':'All set · add paper dates under My Truck › Edit truck');return}
   case 'goal':S.modal={k:'goal'};break;
   case 'goal2':{const g=+$('#goal').value;if(!(g>0)){toast('Enter a goal above $0');return}S.goal=Math.round(g);S.modal=null;render();toast('Goal saved');return}
@@ -939,7 +1013,7 @@ document.addEventListener('change',ev=>{
  if(el.id==='stsel'){S.trip.cur=el.value;S.trip.stAuto=false;el.blur();render();return}
  if(el.id==='file'&&el.files[0]){const f=el.files[0];S.scan={k:S.stype||'fuel',step:'read',name:f.name};render();
   if(/^image\//.test(f.type)){const r=new FileReader();r.onload=()=>{const sc=S.scan;if(!sc)return;sc.img=r.result;
-    if(!OCR){sc.step='ok';render();return}
+    if(!OCR||sc.k==='paper'){sc.step='ok';render();return}
     sc.step='ocr';render();readReceipt(r.result,sc.k).then(p=>{sc.vals=p.values;sc.sure=p.sure;sc.got=p.found},e=>{sc.vals={};sc.got=0;sc.wait=/download|module|unavailable/i.test(String(e&&e.message||e))}).then(()=>{if(S.scan===sc){sc.step='ok';render()}})};r.onerror=()=>{if(S.scan){S.scan.step='ok';render()}};r.readAsDataURL(f)}
   else setTimeout(()=>{if(S.scan){S.scan.step='ok';render()}},400)}
  if(el.id==='restore'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.E)||!Array.isArray(d.T))throw 0;stopTracking();try{localStorage.setItem(KEY,r.result)}catch(e){}load(r.result);saveNow();render();toast('Backup restored')}catch(e){toast('That file is not a Everyday Trucker backup')}};r.readAsText(el.files[0])}

@@ -2,6 +2,20 @@
 
 Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents for owner-operators, company drivers and small-fleet owners. Built from the Everyday Trucker prototype.
 
+## Getting started (first-time users)
+
+The app opens with sample data so you can look around. The same steps are in the app: tap **Take the tour** on the welcome card, or **Settings (gear) › How to use the app › Start the tour**.
+
+1. **Set it up.** On the welcome card tap **I drive my own truck** or **I run a fleet**. Enter your name, your company or business name, and your truck's unit and odometer. This clears the sample data.
+2. **Add your papers.** Go to **Docs › Your papers**. Tap **Type it in**, or **Scan it** to take a photo of your CDL or medical card. Enter the expiration date. The app counts the days left and warns you 30 days before a paper expires.
+3. **Renew a paper.** When you get a new one, even after the old one expired, tap **Renew** (or **Update**) and enter the new date. The days left start over and the warning goes away.
+4. **Truck papers.** Go to **My Truck** (or **Trucks** in Owner mode), tap **Update** or **Renew** next to the IRP cab card, insurance or annual DOT inspection.
+5. **Log fuel and expenses.** On **Home**, tap **Fuel** or **Expense**. Pick the state you fueled in so it counts for IFTA. Or scan the receipt.
+6. **Track trips.** On **Trip**, do the pre-trip inspection, then **Start trip**. Miles split by state as you drive. Tap **Arrived** at a shipper to start the detention timer.
+7. **Bill a load.** In **Money**, tap **New invoice**. Detention from the timer is filled in.
+8. **Fleet owners.** Switch to **Owner**. Add trucks in **Trucks** and drivers in **Settings**, then use **Transfer** to put a driver in a truck.
+9. **Back up.** In **Settings**, tap **Download backup** now and then. **Restore backup** puts it all on a new phone.
+
 ## What's here
 
 | Folder | What it is |
