@@ -34,7 +34,7 @@ The phone apps (options 3 and 4) keep counting with the phone locked. They use `
 
 ## Reading receipts
 
-In the Android app, a photo of a fuel receipt, toll receipt, repair invoice or BOL is read on the phone by Google's ML Kit text reader. Google Play services downloads the reader when the app is installed; after that it works with no signal and nothing is uploaded. `www/receipt.js` puts the words back into rows and picks out the seller, city and state, date, gallons, price per gallon, total, fuel type and unit. When gallons × price matches the total, those numbers are taken as checked; anything else read from the photo is highlighted for the driver to check before saving. On the website the form opens to fill in by hand.
+In the Android app, a photo of a fuel receipt, toll receipt, repair invoice or BOL is read on the phone by Google's ML Kit text reader, built into the app, so it works with no signal and nothing is uploaded. `www/receipt.js` puts the words back into rows and picks out the seller, city and state, date, gallons, price per gallon, total, fuel type and unit. When gallons × price matches the total, those numbers are taken as checked; anything else read from the photo is highlighted for the driver to check before saving. On the website the form opens to fill in by hand.
 
 ## Ways to run it
 

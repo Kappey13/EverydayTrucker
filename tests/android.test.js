@@ -129,8 +129,7 @@ function report() {
     ok(!d.S.trip.on, 'trip still on');
   });
   await check('reads a fuel receipt photo on the phone', async () => {
-    // The reader comes from Play services, so the phone needs its connection back for this check.
-    for (const c of ['svc wifi enable', 'svc data enable']) try { adb('shell ' + c); } catch (e) {}
+    // The reader is built into the app: this runs with the phone's network still off.
     // Draw a receipt like a phone photo (slightly tilted, off-white paper), then run the real text reader on it.
     const r = await pg.evaluate(async () => {
       const lines = ["LOVE'S TRAVEL STOP #284", '2112 E INTERSTATE 40', 'AMARILLO, TX 79118', '12/13/2026  14:22', 'PUMP 07   DIESEL #2', 'GALLONS        142.600', 'PRICE/GAL      $3.899', 'TOTAL          $555.99', 'UNIT 112'];
@@ -139,9 +138,9 @@ function report() {
       g.translate(450, 600); g.rotate(-0.03); g.fillStyle = '#f4f1e8'; g.fillRect(-330, -520, 660, 1040);
       g.fillStyle = '#222'; g.font = 'bold 30px monospace';
       lines.forEach((l, i) => g.fillText(l, -290, -430 + i * 70));
-      // Play services downloads the reader on first use if it hasn't yet; retry for up to 4 minutes.
+      // Retry briefly in case the reader is still starting up.
       let p, err = '';
-      for (let i = 0; i < 24 && !p; i++) {
+      for (let i = 0; i < 3 && !p; i++) {
         try { p = await window.ETreadReceipt(c.toDataURL('image/jpeg', 0.85), 'fuel'); }
         catch (e) { err = String(e && e.message || e); await new Promise(r => setTimeout(r, 10000)); }
       }

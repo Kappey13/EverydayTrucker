@@ -21,10 +21,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Have Google Play services download the receipt text reader when the app is installed,
-             so the first scan works with no signal. -->
-        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
-
         <!-- Don't load the emoji font from Google Play services. That ties the app to Play services,
              and Android closes the app (and any running trip) whenever Play services restarts or updates. -->
         <provider
