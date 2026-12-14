@@ -69,5 +69,4 @@ You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an
 ## Not built yet (needs a server or native plugins)
 - **Company accounts and syncing**: drivers joining by company code, approvals reaching the owner's phone, server-enforced roles. Today each phone keeps its own data, and the role is picked in Settings. Next step: a backend such as Supabase or Firebase.
 - **Automatic receipt reading (OCR)**: the scan form opens for you to type in. Next step: a cloud OCR service, or on-device ML Kit (Android) / Vision (iOS) through a plugin.
-- **Background GPS while the phone is locked**: add `@capacitor-community/background-geolocation` to the native builds, with the "Always" location permission and Android's tracking notification.
 - Real Face ID before Owner mode (`@capacitor-community/biometric-auth` or similar).
