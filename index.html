@@ -131,6 +131,7 @@ p{margin:0}
 .shot{display:block;max-width:100%;max-height:260px;margin:4px auto 16px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .fld{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}
 .fld label{font-size:14px;color:var(--muted)}
+.fld.stack{grid-template-columns:1fr;gap:6px}.fld.stack textarea{width:100%}
 input[type=text],input[type=search],input[type=number],textarea,select{width:100%;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--line);border-radius:calc(var(--rad) * .7);background:var(--bg);color:var(--ink)}
 .warn input{border-color:var(--hi);box-shadow:0 0 0 2px color-mix(in srgb,var(--hi) 40%,transparent)}
 .drop{display:block;border:2px dashed var(--line);border-radius:var(--rad);padding:22px;text-align:center;cursor:pointer}
@@ -473,7 +474,7 @@ function payroll(){
 function fleet(){
  const c=s=>T.filter(t=>t.st===s).length,pend=E.filter(e=>e.s==='Pending').length;
  const alerts=[];
- T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{if(!d)return;const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:x===0?`${p} expires today`:`${p} expires in ${x} days`])})});
+ T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));(t.notes||[]).forEach(n=>alerts.push([t.u,'Needs attention: '+n.n]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{if(!d)return;const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:x===0?`${p} expires today`:`${p} expires in ${x} days`])})});
  D.forEach(d=>dpp(d.id).forEach(q=>{if(!q.exp)return;const x=dLeft(q.exp);if(x<=45)alerts.push([d.n,x<0?`${q.k} expired ${-x} days ago`:x===0?`${q.k} expires today`:`${q.k} expires in ${x} days`])}));
  return `<section class="hero"><p style="opacity:.85">Company code</p><div class="code">${esc(S.code)}</div><p style="margin-top:6px;opacity:.85">Drivers join with this code and their employee number.</p>
  <div class="btns"><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="copycode">Copy code</button><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="newcode">New code</button></div></section>
@@ -506,7 +507,7 @@ const hasGPS=()=>!!BG||'geolocation' in navigator&&!inFrame;
 function trip(){
  const tr=S.trip,entries=Object.entries(tr.st).filter(x=>x[1]>0),tot=entries.reduce((a,b)=>a+b[1],0)||1;
  const dv=S.dvir,dt=S.det,bill=Math.max(0,dt.min-DET_FREE);
- const insp=dv.done?`<div class="card" style="margin-bottom:14px"><div class="row" style="padding:0;border:0"><span class="tile">${ic('check')}</span><div class="grow"><b>Pre-trip inspection done</b><span class="mut">${dv.def.length?dv.def.length+' defect'+(dv.def.length>1?'s':'')+' sent to the owner':'No defects found'}</span></div></div></div>`:`<div class="card" style="margin-bottom:14px;border:2px solid var(--hi)"><b>Pre-trip inspection not done</b><p class="mut">Review the last report and check the truck before you roll.</p><button class="btn sm" style="margin-top:10px" data-a="dvir">${ic('check')}Start inspection</button></div>`;
+ const insp=dv.done?`<div class="card" style="margin-bottom:14px"><div class="row" style="padding:0;border:0"><span class="tile">${ic('check')}</span><div class="grow"><b>Pre-trip inspection done</b><span class="mut">${dv.def.length?dv.def.length+' defect'+(dv.def.length>1?'s':'')+' sent to the owner':'No defects found'}${dv.note?' · note added':''}</span>${dv.def.length?`<span class="mut" style="display:block">${esc(dv.def.join('; '))}</span>`:''}${dv.note?`<span class="mut" style="display:block">Needs attention: ${esc(dv.note)}</span>`:''}</div></div></div>`:`<div class="card" style="margin-bottom:14px;border:2px solid var(--hi)"><b>Pre-trip inspection not done</b><p class="mut">Review the last report and check the truck before you roll.</p><button class="btn sm" style="margin-top:10px" data-a="dvir">${ic('check')}Start inspection</button></div>`;
  return insp+`<div class="seg" role="group" aria-label="Trip start"><button data-a="auto" data-v="1" aria-pressed="${tr.auto}">Auto start</button><button data-a="auto" data-v="0" aria-pressed="${!tr.auto}">Manual start</button></div>
  <p class="mut" style="margin-top:8px">${tr.auto?'While the app is open and you are on duty, a trip starts once the truck moves and you get an Undo.':'You tap Start and End. If the truck moves with no trip open, the app asks whether to start one.'}</p>
  <div class="gauge ${tr.on?'on':''}"><div class="big">${tr.mi.toFixed(1)}</div><div class="mut">${tr.on?(tr.src==='gps'?'GPS miles':'simulated miles')+' · in '+esc(tr.cur):'miles this trip'}</div></div>
@@ -581,6 +582,7 @@ function truck(t){
  <h2>Maintenance</h2>
  ${ed?`<div class="btns" style="margin:0 0 10px"><button class="btn sm" data-a="sched">${ic('wrench')}Edit schedule</button>${own?'<button class="btn sm gh" data-a="copy">Copy to other trucks</button>':''}</div>`:'<p class="mut" style="margin-bottom:8px">Your company owner sets this schedule.</p>'}
  <div class="card">${t.svc.map((s,i)=>{const x=svcInfo(t,s);return `<div class="row"><div class="grow"><b>${esc(s.n)}</b><span class="mut">${svcTxt(s)}</span><span class="mut" style="display:block">${x.left<0?num(-x.left)+' mi overdue':num(x.left)+' mi left'}</span><div class="bar"><i class="${x.w?'w':''}" style="width:${x.pct}%"></i></div></div><button class="btn sm gh" data-a="logsvc" data-v="${i}">Log</button></div>`}).join('')||'<p class="mut">No services scheduled.</p>'}</div>
+ ${(t.notes||[]).length?`<h2>Needs attention</h2><div class="card">${t.notes.map((n,i)=>`<div class="row"><span class="tile">${ic('file')}</span><div class="grow"><b>${esc(n.n)}</b><span class="mut">Noted on a pre-trip · ${esc(n.w)}${n.by?' · '+esc(dn(n.by)):''}</span></div>${ed?`<button class="btn sm gh" data-a="notedone" data-v="${i}">Done</button>`:''}</div>`).join('')}</div>`:''}
  ${(t.open||[]).length?`<h2>Open repairs</h2><div class="card">${t.open.map((o,i)=>`<div class="row"><span class="tile" style="color:var(--hi)">${ic('wrench')}</span><div class="grow"><b>${esc(o)}</b><span class="mut">Reported on an inspection</span></div>${ed?`<button class="btn sm gh" data-a="fixed" data-v="${i}">Fixed</button>`:''}</div>`).join('')}</div>`:''}
  <h2>Papers</h2>
  <div class="card">${t.pp.map(([p,d],i)=>`<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">${d?'Expires '+fmtDate(d):'No date yet'}</span>${ed?`<button class="btn sm gh" style="margin-top:6px;min-height:34px" data-a="tpaper" data-v="${i}">${d&&dLeft(d)<0?'Renew':'Update'}</button>`:''}</div>${expChip(d)}</div>`).join('')||'<p class="mut">No papers listed.</p>'}</div>
@@ -595,7 +597,7 @@ function papersCard(id,own){
 }
 const paperWarn=()=>{const bad=dpp(ME()).filter(q=>q.exp&&dLeft(q.exp)<=30);return bad.length?`<div class="card" style="margin-bottom:14px;border:2px solid var(--hi)"><b>${bad.some(q=>dLeft(q.exp)<0)?'A paper has expired':'Papers expiring soon'}</b>${bad.map(q=>`<div class="row" style="border:0;padding:6px 0 0"><div class="grow">${esc(q.k)}</div>${expChip(q.exp)}</div>`).join('')}<button class="btn sm" style="margin-top:10px" data-a="go" data-v="docs">Update my papers</button></div>`:''};
 function docs(){
- const cats=S.role==='cd'?['All','Fuel','Repair','BOL','Expense','Driver papers']:['All','Fuel','Repair','BOL','Expense','Truck papers','Driver papers','Inbox'];
+ const cats=S.role==='cd'?['All','Fuel','Repair','BOL','Expense','Inspections','Driver papers']:['All','Fuel','Repair','BOL','Expense','Inspections','Truck papers','Driver papers','Inbox'];
  const cd=S.role==='cd',inbox=cd?0:DOCS.filter(d=>d.k==='Inbox').length;
  const own=ownerView(),pap=own?D.map(d=>`<h3 style="margin:12px 0 6px">${esc(d.n)}</h3>${papersCard(d.id,0)}`).join(''):papersCard(ME(),1);
  return `<h2 style="margin-top:4px">${own?'Driver papers':'Your papers'}</h2>${pap}<h2>All documents</h2><input id="q" type="search" placeholder="Search all documents" aria-label="Search documents" value="${esc(S.q)}">
@@ -728,9 +730,10 @@ function modal(){
  if(m.k==='auth')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Confirm it's you" style="text-align:center"><span class="tile" style="margin:0 auto 10px;width:56px;height:56px">${ic('lock')}</span><h3>Switch to Owner mode</h3><p class="mut">Owner mode shows company money and records. Confirm it's you.</p>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="auth2">It's me</button></div></div>`;
  if(m.k==='dvir')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Pre-trip inspection"><h3>Pre-trip inspection · ${esc(myTruck().u)}</h3>
- <div class="card" style="margin-bottom:10px"><b>Last report</b><p class="mut">${(myTruck().open||[]).length?'Open defects: '+esc(myTruck().open.join(', ')):'No open defects'}</p></div>
- ${DV.map((x,i)=>`<div class="row"><div class="grow"><b>${x}</b></div><div class="seg" role="group" aria-label="${x}"><button data-a="dvset" data-v="${i}:ok" aria-pressed="${S.dv[i]==='ok'}">OK</button><button data-a="dvset" data-v="${i}:bad" aria-pressed="${S.dv[i]==='bad'}">Defect</button></div></div>`).join('')}
- <p class="mut" style="margin-top:8px">A defect opens a repair on the truck and alerts the owner.</p>
+ <div class="card" style="margin-bottom:10px"><b>Last report</b><p class="mut">${(myTruck().open||[]).length?'Open defects: '+esc(myTruck().open.join('; ')):'No open defects'}</p>${(myTruck().notes||[]).length?`<p class="mut">Needs attention: ${esc(myTruck().notes.map(n=>n.n).join('; '))}</p>`:''}</div>
+ ${DV.map((x,i)=>`<div class="row" style="flex-wrap:wrap"><div class="grow"><b>${x}</b></div><div class="seg" role="group" aria-label="${x}"><button data-a="dvset" data-v="${i}:ok" aria-pressed="${S.dv[i]==='ok'}">OK</button><button data-a="dvset" data-v="${i}:bad" aria-pressed="${S.dv[i]==='bad'}">Defect</button></div>${S.dv[i]==='bad'?`<div class="fld warn stack" style="flex-basis:100%;margin:8px 0 0"><label for="dvn${i}">What's wrong with the ${x.toLowerCase()}?</label><textarea id="dvn${i}" data-dvn="${i}" rows="2" maxlength="300" placeholder="Where it is and what you see, e.g. left rear brake chamber leaking air">${esc((S.dvn||{})[i]||'')}</textarea></div>`:''}</div>`).join('')}
+ <div class="fld stack" style="margin-top:12px"><label for="dvnote">Needs attention, not a defect (optional)</label><textarea id="dvnote" data-dvnote="1" rows="3" maxlength="500" placeholder="e.g. tires getting close to replacement, small windshield chip, marker light flickering">${esc(S.dvNote||'')}</textarea></div>
+ <p class="mut" style="margin-top:8px">A defect opens a repair on the truck and alerts the owner. Notes go on the truck so they get looked at.</p>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="dvir2">Submit</button></div></div>`;
  if(m.k==='inv'&&m.v==='blank'){const dm=detMin(),det=Math.round(Math.max(0,dm-DET_FREE)/60*DET_RATE);
  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="New invoice"><h3>New invoice ${nextInv()}</h3><p class="mut">From ${esc(S.co||dn('d0'))}</p>
@@ -968,9 +971,16 @@ document.addEventListener('click',ev=>{
    t.d=nd;t.st='Assigned';t.odo=o;t.h.push([nd,TODAY,o]);S.modal=null;render();toast(`${t.u} transferred to ${dn(nd)}`);return}
   case 'mv':{const sp=T.find(x=>x.st==='Spare');if(!sp){toast('No spare truck available');break}sp.d=t.d;sp.st='Temporary';sp.h.push([t.d,TODAY,sp.odo]);toast(`${dn(t.d)} moved to ${sp.u} until ${t.u} is fixed`);break}
   case 'pass':S.pass=true;break;
-  case 'dvir':S.dv=DV.map(()=>'ok');S.modal={k:'dvir'};break;
+  case 'dvir':S.dv=DV.map(()=>'ok');S.dvn={};S.dvNote='';S.modal={k:'dvir'};break;
   case 'dvset':{const [i,x]=v.split(':');S.dv[+i]=x;break}
-  case 'dvir2':{const def=DV.filter((_,i)=>S.dv[i]==='bad'),tk=myTruck();S.dvir={done:true,def,day:dayKey()};if(def.length)tk.open=(tk.open||[]).concat(def);S.modal=null;render();toast(def.length?`${def.length} defect${def.length>1?'s':''} sent to the owner`:'Inspection saved');return}
+  case 'dvir2':{const bad=DV.map((x,i)=>[x,i]).filter(([,i])=>S.dv[i]==='bad'),tk=myTruck(),dvn=S.dvn||{},note=(S.dvNote||'').trim();
+   const miss=bad.find(([,i])=>!String(dvn[i]||'').trim());if(miss){toast(`Describe the ${miss[0].toLowerCase()} defect`);const el=$('#dvn'+miss[1]);if(el)el.focus();return}
+   const def=bad.map(([x,i])=>`${x}: ${String(dvn[i]).trim()}`);
+   S.dvir={done:true,def,note,day:dayKey()};if(def.length)tk.open=(tk.open||[]).concat(def);
+   if(note)tk.notes=(tk.notes||[]).concat({n:note,w:TODAY,by:ME()});
+   DOCS.unshift({k:'Inspections',n:`Pre-trip inspection · ${tk.u}`,f:`${tk.u} › Inspections`,w:TODAY,date:isoDay(),x:[def.length?'Defects: '+def.join('; '):'No defects',note?'Needs attention: '+note:''].filter(Boolean).join(' · '),o:ME()});
+   S.dvn={};S.dvNote='';S.modal=null;render();toast(def.length?`${def.length} defect${def.length>1?'s':''} sent to the owner`+(note?' with your note':''):note?'Inspection saved · note sent to the owner':'Inspection saved');return}
+  case 'notedone':{const n=(t.notes||[])[+v];if(n){t.notes.splice(+v,1);toast('Marked taken care of')}break}
   case 'fixed':t.open.splice(+v,1);toast('Repair closed');break;
   case 'arrive':S.det={on:true,min:S.det.min,since:Date.now()};toast('Arrival time stamped · '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));break;
   case 'depart':S.det={on:false,min:detMin(),since:null};toast(`Departed · ${hm(S.det.min)} on site`);break;
@@ -1007,7 +1017,7 @@ document.addEventListener('click',ev=>{
  }
  render();
 });
-document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='q'){S.q=el.value;$('#dl').innerHTML=docList()}if(el.dataset.fld&&S.edit){S.edit[+el.dataset.e][el.dataset.fld]=el.value}});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='q'){S.q=el.value;$('#dl').innerHTML=docList()}if(el.dataset.dvn!==undefined){S.dvn=S.dvn||{};S.dvn[el.dataset.dvn]=el.value}if(el.dataset.dvnote){S.dvNote=el.value}if(el.dataset.fld&&S.edit){S.edit[+el.dataset.e][el.dataset.fld]=el.value}});
 document.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='stsel'){S.trip.cur=el.value;S.trip.stAuto=false;el.blur();render();return}
