@@ -51,7 +51,7 @@ function report() {
   for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'])
     try { adb(`shell pm grant ${PKG} android.permission.${p}`); } catch (e) {}
   try { adb('shell cmd location set-location-enabled true'); } catch (e) {}
-  fix(35.22, -100.30);
+  fix(35.22, -100.10);
   adb(`shell am start -n ${PKG}/.MainActivity`);
   const wv = await dev.webView({ pkg: PKG }, { timeout: 90000 });
   pg = await wv.page();
@@ -83,24 +83,25 @@ function report() {
     ok(n.includes(PKG), 'no notification from the app');
   });
   await check('miles count from GPS with the screen on (Texas)', async () => {
-    await drive([35.22, -100.30], [35.22, -100.12], 18);
+    await drive([35.22, -100.10], [35.22, -100.04], 33, 1000);
     await sleep(2000);
     const t = await trip();
-    ok(t.st.TX > 3, JSON.stringify(t.st));
+    ok(t.st.TX > 2.5, JSON.stringify(t.st));
   });
   let before = 0;
   await check('miles keep counting with the screen locked (crosses into Oklahoma)', async () => {
     before = (await trip()).mi;
     adb('shell input keyevent KEYCODE_SLEEP');
     await sleep(2000);
-    await drive([35.22, -100.12], [35.22, -99.80], 34);
+    // Small steps (about 0.1 mile a second): the app rightly ignores jumps a truck can't make.
+    await drive([35.22, -100.04], [35.22, -99.96], 45, 1000);
     // Read the result before the screen wakes, so nothing can be filled in on unlock.
-    // 18 miles were driven. Give the last readings time to arrive (up to 20 s).
+    // 4.5 miles were driven, 2.3 of them in Oklahoma. Give the last readings time to arrive (up to 20 s).
     let t = await trip();
-    for (let i = 0; i < 20 && t.mi - before < 15; i++) { await sleep(1000); t = await trip(); }
+    for (let i = 0; i < 20 && t.mi - before < 4; i++) { await sleep(1000); t = await trip(); }
     adb('shell input keyevent KEYCODE_WAKEUP');
     adb('shell wm dismiss-keyguard');
-    ok(t.mi - before > 15 && t.st.OK > 9 && !(t.est > 0), `locked miles ${(t.mi - before).toFixed(1)}, est ${t.est}, ${JSON.stringify(t.st)}`);
+    ok(t.mi - before > 3.6 && t.st.OK > 1.6 && t.cur === 'OK' && !(t.est > 0), `locked miles ${(t.mi - before).toFixed(1)}, est ${t.est}, ${JSON.stringify(t.st)}`);
   });
   await sleep(2000);
   await check('ending the trip saves it and removes the notification', async () => {
