@@ -13,8 +13,10 @@ Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents
 
 ## Tests
 ```
-node tests/app.test.js      # 112 end-to-end checks in a phone-sized browser (needs Playwright)
+node tests/app.test.js      # 124 end-to-end checks in a phone-sized browser (needs Playwright)
+node tests/android.test.js  # the real Android app on an emulator (run by GitHub Actions)
 ```
+Every Android build runs `android.test.js` on a virtual phone before it is published: it opens the app, taps every tab, drives across the Texas–Oklahoma line with the screen locked and checks the miles, the trip notification, the saved trip and the share menu. If any check fails, nothing is published.
 
 ## Updating the website
 After changing anything in `www/`, publish it with:
@@ -42,9 +44,9 @@ npm run serve        # then open http://localhost:8080
 
 It opens full screen and works with no signal.
 
-**3. Android app without the store.** Every push to `main` builds it on GitHub (`.github/workflows/android.yml`). On an Android phone open **https://github.com/Kappey13/EverydayTrucker/releases/latest**, tap **EverydayTrucker.apk**, allow installs from your browser when asked, then **Install**. When it asks for location, choose **Allow all the time** or **While using the app**, and allow notifications.
+**3. Android app without the store.** Every push to `main` builds it on GitHub (`.github/workflows/android.yml`). On an Android phone open **https://github.com/Kappey13/EverydayTrucker/releases/latest**, tap **EverydayTrucker.apk**, allow installs from your browser when asked, then **Install**. In the app, **Save backup** and the IFTA export open the share menu, so you can save to Files or Google Drive or email it. When it asks for location, choose **Allow all the time** or **While using the app**, and allow notifications.
 
-To keep updates installing over the old app on every phone, add two repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_B64` (a keystore with alias `everydaytrucker`, base64-encoded) and `ANDROID_KEYSTORE_PASSWORD`. Until then builds use a debug key kept in the Actions cache; if that cache expires, uninstall the old app first (download a backup from Settings before you do).
+Builds are signed with a permanent key kept in two repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_B64` (a keystore with alias `everydaytrucker`, base64-encoded) and `ANDROID_KEYSTORE_PASSWORD`, so updates install over the old app. Keep a copy of the keystore outside GitHub: if it is lost, phones must uninstall and reinstall to update.
 
 **4. Build the store apps**
 ```
