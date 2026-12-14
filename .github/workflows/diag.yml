@@ -1,0 +1,23 @@
+name: diag
+on:
+  push:
+    branches: [diag-mlkit]
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://dl.google.com/android/maven2/com/google/mlkit
+          for a in text-recognition text-recognition-bundled-common; do
+            echo "== $a versions: $(curl -s $B/$a/maven-metadata.xml | grep -o '<version>[^<]*' | sed 's/<version>//' | tr '\n' ' ')"
+          done
+          v=$(curl -s $B/text-recognition/maven-metadata.xml | grep -o '<latest>[^<]*' | sed 's/<latest>//')
+          for a in "text-recognition/16.0.1/text-recognition-16.0.1" "text-recognition/$v/text-recognition-$v"; do
+            echo "##### $a"; curl -s $B/$a.pom | grep -A1 '<artifactId>' | grep -v '^--' | paste - - | sed 's/<[^>]*>//g;s/  */ /g'
+            curl -s -o x.aar $B/$a.aar; rm -rf x; mkdir x; (cd x && unzip -q ../x.aar); find x -type f | head -20
+            for j in $(find x -name '*.jar'); do echo "-- $j"; unzip -l $j | awk '{print $4}' | grep '\.class' | head -20; done
+          done
+          c=$(curl -s $B/text-recognition-bundled-common/maven-metadata.xml | grep -o '<latest>[^<]*' | sed 's/<latest>//')
+          curl -s -o y.aar $B/text-recognition-bundled-common/$c/text-recognition-bundled-common-$c.aar; rm -rf y; mkdir y; (cd y && unzip -q ../y.aar)
+          for j in $(find y -name '*.jar'); do echo "-- bundled-common $c $j: $(unzip -l $j | grep -c class) classes"; unzip -l $j | awk '{print $4}' | grep -i 'latin\|TextRecognizerOptions\|TextRecognition\.class' | head; done
+          find y -maxdepth 3 | head -30
