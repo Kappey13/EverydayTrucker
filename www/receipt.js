@@ -8,7 +8,7 @@
   const BRANDS = [
     [/LOVE'?S/, "Love's Travel Stop"], [/PILOT|FLYING\s*J/, 'Pilot Flying J'], [/\bPETRO\b/, 'Petro'],
     [/SAPP\s*BRO/, 'Sapp Bros'], [/KWIK\s*TRIP/, 'Kwik Trip'],
-    [/\bTA\b|TRAVEL\s*CENTERS\s+OF\s+AMERICA/, 'TA'], [/MAVERIK/, 'Maverik'], [/CASEY'?S/, "Casey's"], [/QUIK\s*TRIP|\bQT\b/, 'QuikTrip'], [/BUC-?EE'?S/, "Buc-ee's"],
+    [/\bTA\b|TRAVEL\s*CENTERS\s+OF\s+AMERICA/, 'TA'], [/MAVERIK/, 'Maverik'], [/CASEY'?S/, "Casey's"], [/QU[I1L]K\s*TR[\W\s]*[I1L]?[\W\s]*P\b|\bQT\b/, 'QuikTrip'], [/BUC-?EE'?S/, "Buc-ee's"],
     [/ROAD\s*RANGER/, 'Road Ranger'], [/BOSSELMAN/, 'Bosselman'], [/ROADY'?S/, "Roady's"], [/AMBEST/, 'AMBEST'],
     [/TOWN\s*PUMP/, 'Town Pump'], [/SPEEDWAY/, 'Speedway'], [/CIRCLE\s*K/, 'Circle K'], [/SHELL/, 'Shell'],
     [/CHEVRON/, 'Chevron'], [/EXXON/, 'Exxon'], [/MOBIL/, 'Mobil'], [/\bBP\b/, 'BP'], [/SINCLAIR/, 'Sinclair'],
@@ -52,7 +52,7 @@
 
   function fmtDate(d) { return MONTHS[d.getMonth()][0] + MONTHS[d.getMonth()].slice(1).toLowerCase() + ' ' + d.getDate() + ', ' + d.getFullYear(); }
   function findDate(rs, now) {
-    const ok = d => d && !isNaN(d) && d.getFullYear() > 2000 && d - now < 2 * 864e5 && now - d < 400 * 864e5;
+    const ok = d => d && !isNaN(d) && d.getFullYear() > 2000 && d - now < 2 * 864e5 && now - d < 5 * 366 * 864e5;
     for (const r of rs) {
       let m = r.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
       if (m) { let y = +m[3]; if (y < 100) y += 2000; const d = new Date(y, +m[1] - 1, +m[2]); if (ok(d)) return d; }
@@ -125,7 +125,7 @@
   function findPpg(rs) {
     for (const r of rs) {
       const u = r.toUpperCase();
-      const m = u.match(/(?:PRICE\s*\/?\s*GAL(?:LON)?|PPG|PRICE\s+PER\s+GAL(?:LON)?|UNIT\s+PRICE|PRICE|\$\/G(?:AL)?|@)\s*:?\s*\$?\s*(\d{1,2}[.,]\d{2,3})/) || u.match(/\$?\s*(\d{1,2}[.,]\d{2,3})\s*\/\s*G(?:AL)?\b/);
+      const m = u.match(/(?:PRICE\s*\/?\s*GAL(?:LON)?|PPG|PPU|PRICE\s+PER\s+GAL(?:LON)?|UNIT\s+PRICE|PRICE|\$\/G(?:AL)?|@)\s*:?\s*\$?\s*(\d{1,2}[.,]\d{2,3})/) || u.match(/\$?\s*(\d{1,2}[.,]\d{2,3})\s*\/\s*G(?:AL)?\b/);
       if (m) { const v = parseFloat(m[1].replace(',', '.')); if (v >= 1 && v <= 10) return v; }
     }
     return null;
@@ -148,10 +148,20 @@
     return '';
   }
 
+  // Common reading mistakes: O for 0 inside numbers, ")" or "]" for a final 1 ($400.0) → $400.01),
+  // 1 or I for l in "Gallons", and big bold words read with spaces between the letters (T o t a l).
+  function fix(r) {
+    let prev;
+    do { prev = r; r = r.replace(/(?<=[\d.,$])[Oo]|(?<![A-Za-z])[Oo](?=[.,]?\d)/g, '0'); } while (r !== prev);
+    return r.replace(/(\d[.,]\d)[)\]|]/g, '$11')
+      .replace(/\bG\s?A\s?[1lI|]\s?[1lI|]\s?O\s?N(\s?S)?\b/gi, 'GALLONS')
+      .replace(/\bT ?O ?T ?A ?L\b/gi, 'TOTAL').replace(/\bS ?U ?B\s*-?\s*T ?O ?T ?A ?L\b/gi, 'SUBTOTAL');
+  }
+
   // Returns { values: {label: value}, sure: [labels that cross-checked], found: count }.
   function parse(result, kind, now = new Date()) {
     // OCR often reads a zero as the letter O inside numbers (12O.415, $3.8O9).
-    const rs = rows(result).map(r => r.replace(/(?<=[\d.,$])[Oo]/g, '0').replace(/[Oo](?=[.,]\d)/g, '0'));
+    const rs = rows(result).map(fix);
     const date = findDate(rs, now), place = findPlace(rs), seller = findSeller(rs);
     let total = findTotal(rs);
     const values = {}, sure = [];

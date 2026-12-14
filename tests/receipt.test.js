@@ -111,5 +111,53 @@ t('Nothing readable gives nothing', 'blurry\n###', 'fuel', { Total: undefined, G
 { const r = parse(`LOVE'S #1\nAMARILLO, TX 79118\nDIESEL 100.000 GAL\nPRICE/GAL $3.500\nTOTAL $350.00`, 'fuel', NOW);
   if (r.sure.includes('Total') && r.sure.includes('Gallons')) { pass++; console.log('PASS gallons × price matching the total marks them checked'); } else { fail++; console.log('FAIL cross-check', JSON.stringify(r.sure)); } }
 
+// ---- A real QuikTrip diesel ticket (West Memphis, AR), read three ways ----
+const QT_WANT = { Seller: 'QuikTrip #07151', Address: 'West Memphis, AR', Date: 'Jan 8, 2024', Gallons: '125.434', 'Price/gal': '$3.189', Total: '$400.01', 'Fuel type': 'Diesel' };
+// 1. As the phone's text reader returns it: separate boxes for the left labels and the right-hand amounts.
+const qt = { text: '', blocks: [
+  { lines: [box('Welcome to QuikTrip', 185, 240)] },
+  { lines: [box('QuikTrip #07151', 285, 455), box('1701 N 7th St', 500, 510), box('West Memphis,AR', 470, 568), box('(870) 394-7590', 495, 625)] },
+  { lines: [box('16:53:01', 190, 725)] }, { lines: [box('01-08-2024', 875, 750)] }, { lines: [box('Register #0021', 490, 790)] },
+  { lines: [box('Misc Sales:', 185, 895)] }, { lines: [box('$.00', 1005, 915)] },
+  { lines: [box('Gas Sale:', 185, 1005)] }, { lines: [box('$400.01', 935, 1025)] },
+  { lines: [box('Grade:  DIESEL', 255, 1060), box('Pump:  5', 250, 1118), box('Gallons: 125.434', 250, 1175), box('PPU:     3.189/Gal', 250, 1232)] },
+  { lines: [box('Sub-Total:', 180, 1345), box('Tax:', 180, 1395), box('Total:', 180, 1450)] },
+  { lines: [box('$400.01', 925, 1360), box('$.00', 990, 1410), box('$400.01', 770, 1462)] },
+  { lines: [box('Payment Methods', 165, 1620), box('MasterCard Debit Sale', 135, 1740), box('APP: US Debit', 125, 1810)] },
+  { lines: [box('$400.01', 930, 1745)] }
+] };
+t('QuikTrip ticket as the phone reads it (two columns)', qt, 'fuel', QT_WANT);
+t('QuikTrip ticket as plain text', `Welcome to QuikTrip
+QuikTrip #07151
+1701 N 7th St
+West Memphis,AR
+(870) 394-7590
+16:53:01 01-08-2024
+Register #0021
+Misc Sales: $.00
+Gas Sale: $400.01
+Grade: DIESEL
+Pump: 5
+Gallons: 125.434
+PPU: 3.189/Gal
+Sub-Total: $400.01
+Tax: $.00
+T o t a l : $400.01
+MasterCard Debit Sale $400.01`, 'fuel', QT_WANT);
+// 3. A rough read of the same photo by a weaker reader: misread letters, ")" for "1", the bold Total line missed.
+t('QuikTrip ticket read badly', `We lcome CO QuikTr; p
+Whur dk tel #07151
+| 1/01 N 7th St
+WeSt Menphis, AR
+(6/0) 394-7599
+16:53:01] 01-08-2024
+Register #0021
+Misc Sales: $00
+Gas Sale: $400.0)
+Grade; DIESEL
+Ga1lons: 125.434
+ub-Tota $400.01`, 'fuel', { Seller: 'QuikTrip #07151', Address: 'West Menphis, AR', Date: 'Jan 8, 2024', Total: '$400.01', Gallons: '125.434', 'Price/gal': '$3.189' });
+
+t('"NO.2 DIESEL" keeps its letters', `CONOCO\nTULSA, OK 74107\nNO.2 DIESEL  GALLONS 50.000\nTOTAL $180.00`, 'fuel', { 'Fuel type': 'Diesel', Gallons: '50', Total: '$180.00' });
 console.log(`\n${pass}/${pass + fail} receipt checks passed`);
 process.exit(fail ? 1 : 0);
