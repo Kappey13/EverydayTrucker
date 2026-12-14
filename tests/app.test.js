@@ -1,3 +1,4 @@
+const os=require('os');
 // Everyday Trucker: 100 end-to-end checks. Run: node tests/app.test.js  (needs Playwright + Chromium)
 const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..','www');
@@ -165,8 +166,8 @@ test('website explains tracking with the phone locked',async()=>{await go('trip'
 
 /* ---- Android app (fake native bridge; the real capacitor.js runs) (118-124) ---- */
 const NATIVE_MOCK=()=>{window.androidBridge={postMessage(){}};const log=window.__nat=[];
- window.Capacitor={PluginHeaders:[{name:'BackgroundGeolocation',methods:[{name:'addWatcher',rtype:'callback'},{name:'removeWatcher',rtype:'promise'},{name:'openSettings',rtype:'promise'}]},{name:'LocalNotifications',methods:[{name:'requestPermissions',rtype:'promise'}]},{name:'Filesystem',methods:[{name:'writeFile',rtype:'promise'}]},{name:'Share',methods:[{name:'share',rtype:'promise'}]}],
-  nativePromise:(p,m,o)=>{log.push([p,m,o]);if(m==='writeFile')return Promise.resolve({uri:'file:///cache/'+o.path});if(m==='share')return window.__shareFail?Promise.reject(new Error('Share canceled')):Promise.resolve({});return Promise.resolve({display:'granted'})},
+ window.Capacitor={PluginHeaders:[{name:'BackgroundGeolocation',methods:[{name:'addWatcher',rtype:'callback'},{name:'removeWatcher',rtype:'promise'},{name:'openSettings',rtype:'promise'}]},{name:'LocalNotifications',methods:[{name:'requestPermissions',rtype:'promise'}]},{name:'Filesystem',methods:[{name:'writeFile',rtype:'promise'}]},{name:'Share',methods:[{name:'share',rtype:'promise'}]},{name:'CapacitorPluginMlKitTextRecognition',methods:[{name:'detectText',rtype:'promise'}]}],
+  nativePromise:(p,m,o)=>{log.push([p,m,o]);if(m==='writeFile')return Promise.resolve({uri:'file:///cache/'+o.path});if(m==='detectText')return window.__ocrFail?Promise.reject(new Error('no text')):Promise.resolve({text:window.__ocr||'',blocks:[]});if(m==='share')return window.__shareFail?Promise.reject(new Error('Share canceled')):Promise.resolve({});return Promise.resolve({display:'granted'})},
   nativeCallback:(p,m,o,cb)=>{log.push([p,m,o]);window.__fix=(la,lo)=>cb({latitude:la,longitude:lo,accuracy:10,time:Date.now()});return 'cb'+log.length}}};
 const nativePage=async()=>{await ctx.close();ctx=await browser.newContext({...devices['Pixel 7'],acceptDownloads:true});await ctx.addInitScript(NATIVE_MOCK);pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await pg.goto(URL);await sleep(400)};
 const nat=()=>pg.evaluate(()=>window.__nat.map(x=>x[0]+'.'+x[1]));
@@ -179,6 +180,19 @@ test('app: Save backup opens the share menu with the file',async()=>{await nativ
 test('app: IFTA CSV opens the share menu',async()=>{await nativePage();await go('docs');await tap('[data-a=packet]');await sleep(300);const w=(await pg.evaluate(()=>window.__nat)).find(x=>x[1]==='writeFile');ok(w&&w[2].path.endsWith('.csv')&&w[2].data.startsWith('Date,'),JSON.stringify(w))});
 test('app: cancelling the share menu says not saved',async()=>{await nativePage();await pg.evaluate(()=>window.__shareFail=1);await tap('header [data-v=set]');await tap('[data-a=backup]');await sleep(300);ok((await toast()).includes('not saved'))});
 test('app: no website install card or service worker',async()=>{await nativePage();await tap('header [data-v=set]');ok(!(await txt('#mn')).includes('Install on your phone'));ok(await pg.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length===0)));await go('trip');ok((await txt('#mn')).includes('Keeps counting with the phone locked'))});
+
+/* ---- Receipt reading in the Android app (125-130) ---- */
+const RECEIPT=`LOVE'S TRAVEL STOP #284\nAMARILLO, TX 79118\n12/13/2026 14:22\nDIESEL GALLONS 142.600\nPRICE/GAL $3.899\nTOTAL $555.99\nUNIT 112`;
+const photo=async()=>{const p=path.join(os.tmpdir(),'et-receipt.png');if(!fs.existsSync(p))fs.writeFileSync(p,await pg.screenshot());return p};
+const scanPhoto=async(text,kind)=>{await pg.evaluate(t=>window.__ocr=t,text);await go('scan');if(kind)await tap(`[data-a=stype][data-v=${kind}]`);await (await pg.$('#file')).setInputFiles(await photo());await pg.waitForSelector('#f0',{timeout:8000});await sleep(150)};
+const field=async l=>pg.evaluate(l=>{const lb=[...document.querySelectorAll('.fld label')].find(x=>x.textContent===l);return lb?{v:document.getElementById(lb.htmlFor).value,warn:lb.parentElement.classList.contains('warn')}:null},l);
+test('app: fuel receipt photo fills in the form',async()=>{await nativePage();await scanPhoto(RECEIPT);const want={Seller:"Love's Travel Stop #284",Address:'Amarillo, TX',Date:'Dec 13, 2026',Gallons:'142.6','Price/gal':'$3.899',Total:'$555.99',Unit:'112'};for(const [k,v] of Object.entries(want)){const f=await field(k);ok(f&&f.v===v,`${k}: ${JSON.stringify(f)}`)}ok((await txt('#mn')).includes('Read from your photo'))});
+test('app: numbers that cross-check are not highlighted',async()=>{await nativePage();await scanPhoto(RECEIPT);ok(!(await field('Total')).warn&&!(await field('Gallons')).warn);ok((await field('Address')).warn,'state should be checked')});
+test('app: numbers that do not add up are highlighted',async()=>{await nativePage();await scanPhoto(RECEIPT.replace('$555.99','$655.99'));ok((await field('Total')).warn&&(await field('Gallons')).warn)});
+test('app: saved scanned fuel goes into the IFTA export with its state',async()=>{await nativePage();await scanPhoto(RECEIPT);await tap('[data-a=savescan]');await flush();const e=(await state()).E.filter(x=>x.k==='fuel').pop();ok(e.a===555.99&&e.g===142.6&&/Amarillo, TX$/.test(e.v),JSON.stringify(e))});
+test('app: unreadable photo says so and leaves the form to fill in',async()=>{await nativePage();await pg.evaluate(()=>window.__ocrFail=1);await scanPhoto('');ok((await txt('#mn')).includes("Couldn't read this photo"));ok((await field('Total')).v==='')});
+test('app: toll receipt photo fills in the toll form',async()=>{await nativePage();await scanPhoto(`KANSAS TURNPIKE AUTHORITY\nWICHITA, KS 67202\n12/12/2026\nAMOUNT DUE $27.50`,'toll');ok((await field('Amount')).v==='$27.50'&&(await field('Location')).v==='Wichita, KS')});
+test('website: photo opens the form to fill in by hand',async()=>{await go('scan');await (await pg.$('#file')).setInputFiles(await photo());await pg.waitForSelector('#f0');ok((await txt('#mn')).includes('Automatic reading works in the Android app'))});
 
 (async()=>{browser=await chromium.launch();let n=0,fail=0;
  for(const [name,fn] of T){n++;if(process.env.ONLY&&!name.includes(process.env.ONLY))continue;errs=[];try{await fresh();await fn();if(errs.length)throw new Error('page error: '+errs[0]);results.push([n,'PASS',name])}catch(e){fail++;results.push([n,'FAIL',name,e.message.split('\n').slice(0,4).join(' | ').slice(0,400)])}}

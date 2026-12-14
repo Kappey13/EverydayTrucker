@@ -13,10 +13,11 @@ Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents
 
 ## Tests
 ```
-node tests/app.test.js      # 124 end-to-end checks in a phone-sized browser (needs Playwright)
+node tests/receipt.test.js  # 15 practice receipts through the receipt reader
+node tests/app.test.js      # 131 end-to-end checks in a phone-sized browser (needs Playwright)
 node tests/android.test.js  # the real Android app on an emulator (run by GitHub Actions)
 ```
-Every Android build runs `android.test.js` on a virtual phone before it is published: it opens the app, taps every tab, drives across the Texas–Oklahoma line with the screen locked and checks the miles, the trip notification, the saved trip and the share menu. If any check fails, nothing is published.
+Every Android build runs `android.test.js` on a virtual phone before it is published: it opens the app, taps every tab, drives across the Texas–Oklahoma line with the screen locked and checks the miles, the trip notification, the saved trip, reading a receipt photo with the phone's text reader, and the share menu. If any check fails, nothing is published.
 
 ## Updating the website
 After changing anything in `www/`, publish it with:
@@ -30,6 +31,10 @@ Also bump the cache name in `www/sw.js` (`et-v2` → `et-v3`) so phones pick up 
 Phones pause location for websites when the screen locks, so the website (option 2) can't count miles in the background. When you unlock, it fills in the locked stretch as a straight line, split by state and marked as filled in. That is a little under the real road miles.
 
 The phone apps (options 3 and 4) keep counting with the phone locked. They use `@capacitor-community/background-geolocation`. On Android a "Trip running" notification stays up while a trip runs; on iPhone the blue location pill shows.
+
+## Reading receipts
+
+In the Android app, a photo of a fuel receipt, toll receipt, repair invoice or BOL is read on the phone by Google's ML Kit text reader (built into the app, so it works with no signal and nothing is uploaded). `www/receipt.js` puts the words back into rows and picks out the seller, city and state, date, gallons, price per gallon, total, fuel type and unit. When gallons × price matches the total, those numbers are taken as checked; anything else read from the photo is highlighted for the driver to check before saving. On the website the form opens to fill in by hand.
 
 ## Ways to run it
 
@@ -68,5 +73,4 @@ You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an
 
 ## Not built yet (needs a server or native plugins)
 - **Company accounts and syncing**: drivers joining by company code, approvals reaching the owner's phone, server-enforced roles. Today each phone keeps its own data, and the role is picked in Settings. Next step: a backend such as Supabase or Firebase.
-- **Automatic receipt reading (OCR)**: the scan form opens for you to type in. Next step: a cloud OCR service, or on-device ML Kit (Android) / Vision (iOS) through a plugin.
 - Real Face ID before Owner mode (`@capacitor-community/biometric-auth` or similar).

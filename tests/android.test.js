@@ -128,6 +128,22 @@ function report() {
     ok(d.E.some(e => e.k === 'trip' && e.st && e.st.OK > 0), 'no saved trip with OK miles');
     ok(!d.S.trip.on, 'trip still on');
   });
+  await check('reads a fuel receipt photo on the phone', async () => {
+    // Draw a receipt like a phone photo (slightly tilted, off-white paper), then run the real text reader on it.
+    const r = await pg.evaluate(async () => {
+      const lines = ["LOVE'S TRAVEL STOP #284", '2112 E INTERSTATE 40', 'AMARILLO, TX 79118', '12/13/2026  14:22', 'PUMP 07   DIESEL #2', 'GALLONS        142.600', 'PRICE/GAL      $3.899', 'TOTAL          $555.99', 'UNIT 112'];
+      const c = document.createElement('canvas'); c.width = 900; c.height = 1200;
+      const g = c.getContext('2d'); g.fillStyle = '#5a5a55'; g.fillRect(0, 0, 900, 1200);
+      g.translate(450, 600); g.rotate(-0.03); g.fillStyle = '#f4f1e8'; g.fillRect(-330, -520, 660, 1040);
+      g.fillStyle = '#222'; g.font = 'bold 30px monospace';
+      lines.forEach((l, i) => g.fillText(l, -290, -430 + i * 70));
+      const p = await window.ETreadReceipt(c.toDataURL('image/jpeg', 0.85), 'fuel');
+      return { v: p.values, sure: p.sure, rows: p.rows };
+    });
+    console.log('  read:', JSON.stringify(r.v));
+    ok(r.v.Total === '$555.99' && r.v.Gallons === '142.6' && r.v['Price/gal'] === '$3.899' && r.v.Address === 'Amarillo, TX', JSON.stringify(r));
+    ok(r.sure.includes('Total'), 'gallons × price did not match the total');
+  });
   await check('Save backup opens the Android share menu', async () => {
     await tap('header [data-v=set]');
     await tap('[data-a=backup]');
