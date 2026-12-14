@@ -53,6 +53,10 @@ function report() {
   for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'])
     try { adb(`shell pm grant ${PKG} android.permission.${p}`); } catch (e) {}
   try { adb('shell cmd location set-location-enabled true'); } catch (e) {}
+  // A fresh emulator's Play services restarts itself for a few minutes after boot. Wait until it has run 30 s unchanged.
+  { let last = '', same = 0; const t0 = Date.now();
+    while (same < 6 && Date.now() - t0 < 240000) { await sleep(5000); let p = ''; try { p = adb('shell pidof com.google.android.gms.persistent').trim(); } catch (e) {} same = p && p === last ? same + 1 : 0; last = p; }
+    console.log(`Play services settled after ${Math.round((Date.now() - t0) / 1000)} s`); }
   fix(35.22, -100.10);
   adb(`shell am start -n ${PKG}/.MainActivity`);
   const wv = await dev.webView({ pkg: PKG }, { timeout: 90000 });

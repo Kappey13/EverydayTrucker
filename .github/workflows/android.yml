@@ -57,12 +57,13 @@ jobs:
       - name: Test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 33
           target: google_apis
           arch: x86_64
           disable-animations: true
           # The default 2 GB is too little: Google Play services ran out of memory and took the app down with it.
           ram-size: 4096M
+          cores: 4
           heap-size: 512M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node tests/android.test.js
