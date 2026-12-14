@@ -2,7 +2,7 @@
   "name": "Everyday Trucker",
   "short_name": "Everyday Trucker",
   "description": "Fuel, trips, GPS miles by state, maintenance, expenses, pay and documents for truck drivers and fleet owners.",
-  "id": "/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
