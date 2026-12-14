@@ -175,6 +175,7 @@ input[type=text],input[type=search],input[type=number],textarea,select{width:100
 <div id="ts" role="status"></div>
 
 <script src="capacitor.js"></script>
+<script src="receipt.js"></script>
 <script>
 {
 const VERSION='1.0.0';
@@ -408,6 +409,18 @@ function truckRow(t){const n=nextSvc(t);return `<button class="row" style="width
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
 // In the phone app, a native plugin keeps location running with the screen locked.
 const BG=NATIVE&&CAP.registerPlugin?CAP.registerPlugin('BackgroundGeolocation'):null;
+// In the phone app, Google's on-phone text reader reads receipt photos. Nothing is uploaded.
+const OCR=NATIVE&&CAP.registerPlugin?CAP.registerPlugin('CapacitorPluginMlKitTextRecognition'):null;
+// Upright (the browser applies the photo's rotation), at most 2000 px, then read and pick out the numbers.
+async function readReceipt(src,kind){
+ const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+ const k=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+ c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+ const res=await OCR.detectText({base64Image:c.toDataURL('image/jpeg',.92).split(',')[1],rotation:0});
+ return Receipt.parse(res,kind);
+}
+window.ETreadReceipt=readReceipt;
 const hasGPS=()=>!!BG||'geolocation' in navigator&&!inFrame;
 function trip(){
  const tr=S.trip,entries=Object.entries(tr.st).filter(x=>x[1]>0),tot=entries.reduce((a,b)=>a+b[1],0)||1;
@@ -434,6 +447,8 @@ function trip(){
 }
 const detMin=()=>Math.floor(S.det.min+(S.det.on&&S.det.since?(Date.now()-S.det.since)/6e4:0));
 
+// Numbers read from a photo that didn't cross-check (gallons × price = total) get highlighted for checking.
+const hl=sc=>sc&&sc.vals?Object.keys(sc.vals).filter(l=>['Gallons','Price/gal','Total','Address','Amount','Odometer','Location'].includes(l)&&!(sc.sure||[]).includes(l)):[];
 function scan(){
  const sc=S.scan;
  if(S.trip.on&&!S.pass)return lockCard('scan');
@@ -443,11 +458,11 @@ function scan(){
  <div class="chips" style="flex-wrap:wrap;margin-bottom:12px">${Object.entries(SCANS).map(([k,v])=>`<button data-a="stype" data-v="${k}" aria-pressed="${S.stype===k}">${v.t}</button>`).join('')}</div>
  <div class="acts" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">${Object.entries(SCANS).map(([k,v])=>`<button class="act" data-a="sample" data-v="${k}">${ic(v.ic)}<span class="lbl">Sample ${v.t.toLowerCase()}</span></button>`).join('')}</div>`;
  const v=SCANS[sc.k];
- if(sc.step==='read')return `<div class="card" style="text-align:center"><h3>Opening ${sc.name?esc(sc.name):'document'}…</h3><div class="prog"><i></i></div><p class="mut">Getting the form ready</p></div>`;
+ if(sc.step==='read'||sc.step==='ocr')return `<div class="card" style="text-align:center"><h3>${sc.step==='ocr'?'Reading the receipt…':`Opening ${sc.name?esc(sc.name):'document'}…`}</h3><div class="prog"><i></i></div><p class="mut">${sc.step==='ocr'?'On this phone, nothing is uploaded':'Getting the form ready'}</p></div>`;
  return `<h2 style="margin-top:4px">${v.t}</h2>
  ${sc.img?`<img class="shot" src="${sc.img}" alt="Your photo">`:`<div class="paper" aria-label="Sample receipt"><b>${esc(v.f[0][1])}</b><br>${v.f.slice(1,4).map(f=>esc(f[1])).join('<br>')}<hr>${v.f.slice(4).map(f=>esc(f[0])+' '+esc(f[1])).join('<br>')}</div>`}
- ${sc.name?`<p class="mut" style="text-align:center;margin-bottom:10px">Fill in the details from ${esc(sc.name)}. Automatic reading arrives with the cloud version.</p>`:''}
- <div class="card">${v.f.map(([l,x],i)=>`<div class="fld ${!sc.name&&v.u.includes(l)?'warn':''}"><label for="f${i}">${l}</label><input id="f${i}" type="text" ${sc.name&&!/Date/.test(l)?`placeholder="${esc(x)}"`:`value="${esc(x)}"`}></div>`).join('')}
+ ${sc.name?`<p class="mut" style="text-align:center;margin-bottom:10px">${sc.vals?(sc.got?`Read from your photo. Check ${hl(sc).length?'the highlighted numbers':'every field'} before saving.`:'Couldn\'t read this photo. Fill in the details, or retake it flat, close and in good light.'):OCR?`Fill in the details from ${esc(sc.name)}.`:`Fill in the details from ${esc(sc.name)}. Automatic reading works in the Android app.`}</p>`:''}
+ <div class="card">${v.f.map(([l,x],i)=>{const r=sc.vals&&sc.vals[l];return `<div class="fld ${!sc.name&&v.u.includes(l)||hl(sc).includes(l)?'warn':''}"><label for="f${i}">${l}</label><input id="f${i}" type="text" ${r?`value="${esc(r)}"`:sc.name&&!/Date/.test(l)?`placeholder="${esc(x)}"`:`value="${esc(x)}"`}></div>`}).join('')}
  ${!sc.name&&v.u.length?`<p class="mut" style="margin-top:6px">Check the highlighted field${v.u.length>1?'s':''}.</p>`:''}</div>
  <div class="card"><p class="mut">Files to</p><b>${esc(v.to.replace('Unit 112',myTruck().u))}</b>${S.role==='cd'?'<p class="mut">Goes to the office for approval</p>':''}</div>
  <div class="btns"><button class="btn gh" data-a="retake">Retake</button><button class="btn" data-a="savescan">${ic('check')}Save</button></div>`;
@@ -790,7 +805,9 @@ document.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='stsel'){S.trip.cur=el.value;S.trip.stAuto=false;el.blur();render();return}
  if(el.id==='file'&&el.files[0]){const f=el.files[0];S.scan={k:S.stype||'fuel',step:'read',name:f.name};render();
-  if(/^image\//.test(f.type)){const r=new FileReader();r.onload=()=>{if(S.scan){S.scan.img=r.result;S.scan.step='ok';render()}};r.onerror=()=>{if(S.scan){S.scan.step='ok';render()}};r.readAsDataURL(f)}
+  if(/^image\//.test(f.type)){const r=new FileReader();r.onload=()=>{const sc=S.scan;if(!sc)return;sc.img=r.result;
+    if(!OCR){sc.step='ok';render();return}
+    sc.step='ocr';render();readReceipt(r.result,sc.k).then(p=>{sc.vals=p.values;sc.sure=p.sure;sc.got=p.found},()=>{sc.vals={};sc.got=0}).then(()=>{if(S.scan===sc){sc.step='ok';render()}})};r.onerror=()=>{if(S.scan){S.scan.step='ok';render()}};r.readAsDataURL(f)}
   else setTimeout(()=>{if(S.scan){S.scan.step='ok';render()}},400)}
  if(el.id==='restore'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.E)||!Array.isArray(d.T))throw 0;stopTracking();try{localStorage.setItem(KEY,r.result)}catch(e){}load(r.result);saveNow();render();toast('Backup restored')}catch(e){toast('That file is not a Everyday Trucker backup')}};r.readAsText(el.files[0])}
 });
