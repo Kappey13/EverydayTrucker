@@ -227,8 +227,10 @@ const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(
 const SAMPLE_NOTE0='Includes sample data · reset or clear it in Settings';
 
 /* ---------- Sample data (first launch) ---------- */
-const D=[{id:'d0',n:'You (owner)',e:'1001'},{id:'d1',n:'Marcus Hill',e:'1042'},{id:'d2',n:'Dana Ortiz',e:'1057'},{id:'d3',n:'Lee Carter',e:'1063'}];
-const dn=id=>(D.find(d=>d.id===id)||{n:'No driver'}).n;
+const D=[{id:'d0',n:'You (owner)',e:'1001',r:.65},{id:'d1',n:'Marcus Hill',e:'1042',r:.62},{id:'d2',n:'Dana Ortiz',e:'1057',r:.60},{id:'d3',n:'Lee Carter',e:'1063',r:.60}];
+const dn=id=>(D.find(d=>d.id===id)||{n:id?'Former driver':'No driver'}).n;
+const emp=id=>(D.find(d=>d.id===id)||{}).e||'';
+const CO0='Lone Oak Freight';
 const svcSet=(o1,o2,o3)=>[{n:'Oil and filter',every:25000,mo:6,al:2000,last:o1},{n:'Fuel filters',every:50000,mo:12,al:2000,last:o2},{n:'Chassis grease',every:15000,mo:0,al:1000,last:o3}];
 const PAPERS=['IRP cab card','Insurance','Annual DOT inspection'];
 const PRESETS=['DPF cleaning','Tire rotation','Coolant flush','Transmission fluid','Air dryer cartridge','Valve adjustment','Differential fluid','Custom service'];
@@ -266,7 +268,7 @@ const DOCS=[
 ];
 const INV=[{id:'INV-1043',b:'Prairie Logistics',ld:'Load 7730',a:1760,st:'Factored',days:2},{id:'INV-1042',b:'Summit Freight Brokers',ld:'Load 7729',a:2240,st:'Unpaid',days:34},{id:'INV-1041',b:'Prairie Logistics',ld:'Load 7728',a:1980,st:'Paid',days:0}];
 const MI={d0:2184,d1:2410,d2:2195,d3:1320};
-const SEED=JSON.stringify({E,T,DOCS,INV,MI});
+const SEED=JSON.stringify({E,T,DOCS,INV,MI,D});
 
 /* Scan templates: what each document type fills in. Values start as examples for you to correct. */
 const SCANS={
@@ -286,7 +288,7 @@ const tripMi=e=>e.k==='trip'&&e.st?Object.values(e.st).reduce((a,b)=>a+b,0):0;
 const DV=['Brakes and air lines','Tires and wheels','Lights and reflectors','Coupling and fifth wheel','Steering','Horn, wipers and mirrors','Fluid leaks','Emergency equipment'];
 const GOAL=4500,DET_RATE=50,DET_FREE=120;
 const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0,last:null,est:0});
-let S={role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
+let S={co:CO0,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
 
 /* ---------- Saving on the phone ---------- */
 const KEY='rl-data-v1';
@@ -307,18 +309,18 @@ async function cloudStart(){
 let cloudSynced=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
 function saveNow(){const json=snapshot();try{localStorage.setItem(KEY,json)}catch(e){}cloudPush(json)}
-function snapshot(){return JSON.stringify({v:1,t:Date.now(),E,T,DOCS,INV,MI,S:{role:S.role,paid:S.paid,newLoad:S.newLoad,det:S.det,dvir:S.dvir,look:S.look,sample:S.sample,mode:S.mode==='owner'?'driver':S.mode,trip:S.trip}})}
+function snapshot(){return JSON.stringify({v:1,t:Date.now(),E,T,DOCS,INV,MI,D,S:{co:S.co,role:S.role,paid:S.paid,newLoad:S.newLoad,det:S.det,dvir:S.dvir,look:S.look,sample:S.sample,mode:S.mode==='owner'?'driver':S.mode,trip:S.trip}})}
 function put(a,b){if(Array.isArray(b))a.splice(0,a.length,...b)}
 function load(src){
  try{const d=JSON.parse(src||localStorage.getItem(KEY));if(!d)return false;localT=d.t||0;
-  put(E,d.E);put(T,d.T);put(DOCS,d.DOCS);put(INV,d.INV);Object.assign(MI,d.MI||{});
-  const s=d.S||{};Object.assign(S,{role:s.role||S.role,paid:s.paid||{},newLoad:s.newLoad!==false,det:s.det||S.det,dvir:s.dvir||S.dvir,look:Number.isInteger(s.look)?s.look:S.look,mode:s.mode||'driver',sample:s.sample});
+  put(E,d.E);put(T,d.T);put(DOCS,d.DOCS);put(INV,d.INV);Object.assign(MI,d.MI||{});put(D,d.D);
+  const s=d.S||{};if(typeof s.co==='string')S.co=s.co;Object.assign(S,{role:s.role||S.role,paid:s.paid||{},newLoad:s.newLoad!==false,det:s.det||S.det,dvir:s.dvir||S.dvir,look:Number.isInteger(s.look)?s.look:S.look,mode:s.mode||'driver',sample:s.sample});
   if(s.trip)S.trip={...newTrip(),...s.trip};
   return true}catch(e){return false}
 }
 function resetData(empty){
  stopTracking();const z=JSON.parse(SEED);
- put(E,empty?[]:z.E);put(DOCS,empty?[]:z.DOCS);put(INV,empty?[]:z.INV);put(T,z.T);Object.assign(MI,empty?{d0:0,d1:0,d2:0,d3:0}:z.MI);
+ put(E,empty?[]:z.E);put(DOCS,empty?[]:z.DOCS);put(INV,empty?[]:z.INV);if(empty){for(const k in MI)MI[k]=0}else{put(T,z.T);put(D,z.D);Object.assign(MI,z.MI);S.co=CO0}
  S.paid={};S.newLoad=!empty;S.sample=!empty;S.trip=newTrip();S.det={on:false,min:0,since:null};S.dvir={done:false,def:[],day:null};S.modal=null;S.scr='home';S.tid=null;
  saveNow();
 }
@@ -326,14 +328,15 @@ try{const OLD=['Interstate','Daylight','Steel','Chrome','Night Cab','Prairie','R
 load();
 if(S.dvir.day!==dayKey())S.dvir={done:false,def:[],day:null};
 
-const ME=()=>S.role==='cd'?'d1':'d0';
+const CD=()=>(D.find(d=>d.id==='d1')||D.find(d=>d.id!=='d0')||{id:'d0'}).id;
+const ME=()=>S.role==='cd'?CD():'d0';
 const ownerView=()=>S.role==='od'&&S.mode==='owner';
 const canEdit=()=>ownerView()||S.role==='oo';
-const ROLES=[['cd','Company driver','Marcus Hill, Unit 118'],['oo','Owner-operator','One truck, own business'],['od','Owner who drives','Runs the fleet and drives Unit 112']];
+const ROLES=()=>{const u=id=>{const t=T.find(x=>x.d===id);return t?', '+t.u:''};return [['cd','Company driver',dn(CD())+u(CD())],['oo','Owner-operator','One truck, own business'],['od','Owner who drives','Runs the fleet'+(T.some(x=>x.d==='d0')?' and drives '+T.find(x=>x.d==='d0').u:'')]]};
 const dMiles=d=>(MI[d]||0)+(d===ME()?S.trip.mi:0);
 const PAY={d0:{r:.65,det:0,loads:3,h:[['Nov 30 – Dec 6',1490.15],['Nov 23 – 29',1388.40]]},d1:{r:.62,det:50,loads:4,h:[['Nov 30 – Dec 6',1512.80],['Nov 23 – 29',1436.25]]},d2:{r:.60,det:0,loads:3,h:[['Nov 30 – Dec 6',1347.00],['Nov 23 – 29',1290.60]]},d3:{r:.60,det:0,loads:2,h:[['Nov 30 – Dec 6',1180.20]]}};
 const PDOC={d1:['Rate con and BOL BL-448199 · signed POD','Rate con and BOL BL-448203 · signed POD','Detention record · 3h 05m at Midwest Grocers DC','Kansas Turnpike toll receipt · $38.50','Petro fuel receipt · company card'],d2:['Rate con and BOL BL-448207 · signed POD','Rate con and BOL BL-448210 · signed POD','Lumper receipt · $120.00','Roadside tire repair invoice · $312.00'],d3:['Rate con and BOL BL-448195 · signed POD','Shop work order · Unit 109']};
-function stmt(d){const p=SAMPLE()?PAY[d]:{...PAY[d],det:0,loads:E.filter(e=>e.d===d&&e.k==='trip').length,h:[]},mi=dMiles(d),ex=E.filter(e=>e.d===d&&e.paid==='driver'),owed=ex.filter(e=>e.s==='Approved').reduce((a,e)=>a+e.a,0),wait=ex.filter(e=>e.s==='Pending');return {p,mi,line:p.r*mi,det:p.det,owed,wait,ex,tot:p.r*mi+p.det+owed}}
+function stmt(d){const dr=D.find(x=>x.id===d)||{},b={...(PAY[d]||{det:0,loads:0,h:[]}),r:+dr.r||0};const p=SAMPLE()&&PAY[d]?b:{...b,det:0,loads:E.filter(e=>e.d===d&&e.k==='trip').length,h:[]},mi=dMiles(d),ex=E.filter(e=>e.d===d&&e.paid==='driver'),owed=ex.filter(e=>e.s==='Approved').reduce((a,e)=>a+e.a,0),wait=ex.filter(e=>e.s==='Pending');return {p,mi,line:p.r*mi,det:p.det,owed,wait,ex,tot:p.r*mi+p.det+owed}}
 const myTruck=()=>T.find(t=>t.d===ME()&&t.st!=='Spare')||T.find(t=>t.d===ME())||T[0];
 function applyLook(){
  const k=L[S.look]||L[0],r=document.documentElement.style,c=k.c;
@@ -347,7 +350,7 @@ function applyLook(){
 function tabs(){if(S.role==='oo')return [['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['money','Money','cash'],['trucks','My Truck','truck'],['docs','Docs','file']];return !ownerView()?[['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['pay','My Pay','cash'],['trucks','My Truck','truck'],['docs','Docs','file']]:[['home','Fleet','home'],['appr','Approvals','check'],['money','Money','cash'],['trucks','Trucks','truck'],['docs','Docs','file'],['set','Settings','gear']]}
 function header(){
  const k=L[S.look]||L[0],t=myTruck();
- const sub=S.role==='cd'?`${t?t.u:'No truck'} · Employee 1042 · Lone Oak Freight`:S.role==='oo'?`${t?t.u:'No truck'} · Owner-operator`:S.mode==='driver'?`${t?t.u:'No truck'} · Employee 1001`:'Lone Oak Freight · Owner';
+ const co=S.co||'Your company',sub=S.role==='cd'?`${t?t.u:'No truck'}${emp(ME())?' · Employee '+emp(ME()):''} · ${co}`:S.role==='oo'?`${t?t.u:'No truck'} · Owner-operator`:S.mode==='driver'?`${t?t.u:'No truck'}${emp('d0')?' · Employee '+emp('d0'):''}`:`${co} · Owner`;
  return `${k.nav==='drawer'?`<button class="ib" data-a="drawer" aria-label="Open menu">${ic('menu')}</button>`:''}
  <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Everyday Trucker</b><span>${esc(sub)}</span></div></div>
  ${S.role==='od'?`<div class="seg" role="group" aria-label="Mode"><button data-a="mode" data-v="driver" aria-pressed="${S.mode==='driver'}">Driver</button><button data-a="mode" data-v="owner" aria-pressed="${S.mode==='owner'}">Owner</button></div>`:''}
@@ -387,14 +390,14 @@ function home(){
  <p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}</p>`;
 }
 function cdHome(){
- const st=stmt('d1'),t=myTruck(),n=nextSvc(t);
+ const st=stmt(ME()),t=myTruck(),n=nextSvc(t);
  return `<section class="hero"><p style="opacity:.85">Your pay this week so far</p><div class="big">${usd(st.tot)}</div>
  <div class="stats"><div><b>${num(st.mi)}</b><span>Miles</span></div><div><b>${st.p.loads}</b><span>Loads</span></div><div><b>${usd(st.owed+st.wait.reduce((a,e)=>a+e.a,0))}</b><span>Owed back to you</span></div></div>
  ${wkBars()}</section>
  ${liveBar()}${quickActs()}
  <h2>Next service on ${esc(t.u)}</h2>${svcCard(n,t)}
  <h2>Your submissions</h2>
- <div class="card">${E.filter(e=>e.d==='d1').slice().reverse().slice(0,5).map(e=>entryRow(e,1)).join('')||'<p class="mut">Nothing submitted yet.</p>'}</div>
+ <div class="card">${E.filter(e=>e.d===ME()).slice().reverse().slice(0,5).map(e=>entryRow(e,1)).join('')||'<p class="mut">Nothing submitted yet.</p>'}</div>
  <p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}</p>`;
 }
 function pay(){
@@ -412,8 +415,8 @@ function pay(){
  <p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}. You see only your own pay.</p>`;
 }
 function payroll(){
- return `<h2>Driver pay this week</h2>${['d1','d2','d3'].map(d=>{const st=stmt(d),t=T.find(x=>x.d===d);return `<div class="card"><div class="row" style="padding:0;border:0"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">${t?esc(t.u):'No truck'} · ${num(st.mi)} mi × ${usd(st.p.r)}${st.det?' · detention '+usd(st.det):''}${st.owed?' · reimbursements '+usd(st.owed):''}</span></div><div class="amt">${usd(st.tot)}</div></div>
- <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;min-height:32px">${PDOC[d].length} supporting documents</summary>${PDOC[d].map(x=>`<div class="row"><span class="tile">${ic('file')}</span><div class="grow">${esc(x)}</div></div>`).join('')}</details>
+ return `<h2>Driver pay this week</h2>${D.filter(x=>x.id!=='d0').map(x=>x.id).map(d=>{const st=stmt(d),t=T.find(x=>x.d===d);return `<div class="card"><div class="row" style="padding:0;border:0"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">${t?esc(t.u):'No truck'} · ${num(st.mi)} mi × ${usd(st.p.r)}${st.det?' · detention '+usd(st.det):''}${st.owed?' · reimbursements '+usd(st.owed):''}</span></div><div class="amt">${usd(st.tot)}</div></div>
+ ${(PDOC[d]||[]).length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;min-height:32px">${PDOC[d].length} supporting documents</summary>${PDOC[d].map(x=>`<div class="row"><span class="tile">${ic('file')}</span><div class="grow">${esc(x)}</div></div>`).join('')}</details>`:''}
  ${st.wait.length?`<p class="mut" style="margin-top:6px">${st.wait.length} expense${st.wait.length>1?'s':''} still waiting for approval</p>`:''}
  <div class="btns">${S.paid[d]?'<span class="chip">Paid</span>':`${st.wait.length?'<button class="btn sm gh" data-a="go" data-v="appr">Review expenses</button>':''}<button class="btn sm" data-a="paydrv" data-v="${d}">Approve and pay</button>`}</div></div>`}).join('')}`;
 }
@@ -545,7 +548,7 @@ function docs(){
 }
 function docList(){
  const q=S.q.trim().toLowerCase();
- const r=DOCS.filter(d=>(S.role!=='cd'||d.o==='d1')&&(S.f==='All'||d.k===S.f)&&(!q||(d.n+' '+d.f+' '+d.x).toLowerCase().includes(q)));
+ const r=DOCS.filter(d=>(S.role!=='cd'||d.o===ME())&&(S.f==='All'||d.k===S.f)&&(!q||(d.n+' '+d.f+' '+d.x).toLowerCase().includes(q)));
  return r.length?r.map(d=>`<div class="row"><span class="tile">${ic(d.k==='Inbox'?'inbox':d.k==='Fuel'?'fuel':d.k==='Repair'?'wrench':'file')}</span><div class="grow"><b>${esc(d.n)}</b><span class="mut">${esc(d.f)} · ${esc(d.w)}</span></div></div>`).join(''):'<p class="mut">No documents match.</p>';
 }
 
@@ -557,18 +560,25 @@ function appr(){
 }
 
 function settings(){
- return `<h2 style="margin-top:4px">Viewing as</h2><p class="mut" style="margin-bottom:10px">Until company accounts are connected, pick the role this phone uses.</p>
- <div class="card">${ROLES.map(([v,l,x])=>`<label class="opt"><input type="radio" name="role" data-a="role" data-v="${v}" ${S.role===v?'checked':''}><span><b>${l}</b><span class="mut" style="display:block">${x}</span></span></label>`).join('')}</div>
+ return `${coCard()}<h2 style="margin-top:4px">Viewing as</h2><p class="mut" style="margin-bottom:10px">Until company accounts are connected, pick the role this phone uses.</p>
+ <div class="card">${ROLES().map(([v,l,x])=>`<label class="opt"><input type="radio" name="role" data-a="role" data-v="${v}" ${S.role===v?'checked':''}><span><b>${l}</b><span class="mut" style="display:block">${x}</span></span></label>`).join('')}</div>
  <h2>Choose a look</h2><p class="mut" style="margin-bottom:12px">Each look sets its own layout, theme and colors.</p>
  <div class="looks">${L.map((k,i)=>`<button class="lk" data-a="look" data-v="${i}" aria-pressed="${S.look===i}"><div class="pv" style="background:${k.img||k.c.bg}"><div class="pb" style="background:${k.c.bar};border:1px solid ${k.c.line}"></div><div class="pc" style="background:${k.c.card};border-radius:${k.rad}"><span class="pa" style="background:${k.c.acc}"></span><span class="pt" style="font-family:${esc(k.head)};color:${k.c.ink}">$1.24</span></div><div class="pb" style="background:${k.c.acc};width:100%;margin-top:auto;border-radius:4px"></div></div><div class="nm"><b>${i+1}. ${k.n}</b><span>${k.d}</span></div></button>`).join('')}</div>
  <h2>Your account</h2>
- <div class="card">${S.role==='od'?'<div class="row"><div class="grow"><b>I also drive</b><span class="mut">Employee 1001 · Unit 112 · confirm to switch to Owner</span></div><span class="chip">On</span></div>':''}<div class="row"><div class="grow"><b>Trip start default</b><span class="mut">Company default for drivers</span></div><span class="chip">${S.trip.auto?'Auto':'Manual'}</span></div></div>
+ <div class="card">${S.role==='od'?`<div class="row"><div class="grow"><b>I also drive</b><span class="mut">${[emp('d0')?'Employee '+esc(emp('d0')):'',T.find(x=>x.d==='d0')?esc(T.find(x=>x.d==='d0').u):''].filter(Boolean).join(' · ')}${emp('d0')||T.some(x=>x.d==='d0')?' · ':''}confirm to switch to Owner</span></div><span class="chip">On</span></div>`:''}<div class="row"><div class="grow"><b>Trip start default</b><span class="mut">Company default for drivers</span></div><span class="chip">${S.trip.auto?'Auto':'Manual'}</span></div></div>
  <h2>Your data</h2>
  <div class="card"><p class="mut">${cloudSynced?'Saved to your Claude account, so it is there on any device where you open this page.':'Everything is saved on this phone and works with no signal.'} Download a backup before you clear data.</p>
  <div class="btns"><button class="btn sm" data-a="backup">${NATIVE?'Save backup':'Download backup'}</button><label class="btn sm gh" for="restore" style="cursor:pointer">Restore backup<input id="restore" type="file" ${NATIVE?'':'accept="application/json,.json"'} style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
  <div class="btns"><button class="btn sm gh" data-a="reset" data-v="sample">Reset sample data</button><button class="btn sm gh" data-a="reset" data-v="empty">Clear all entries</button></div></div>
  ${installCard()}
  <p class="sample">Everyday Trucker ${VERSION}</p>`;
+}
+function coCard(){
+ if(S.role!=='od')return '';
+ if(!ownerView())return `<h2 style="margin-top:4px">Company and drivers</h2><div class="card"><p class="mut">To change the company name or add, edit and remove drivers, switch to Owner mode.</p></div>`;
+ return `<h2 style="margin-top:4px">Company</h2><div class="card"><div class="fld"><label for="co">Company name</label><input id="co" type="text" maxlength="60" value="${esc(S.co||'')}"></div><div class="btns"><button class="btn sm" data-a="cosave">Save name</button></div></div>
+ <h2>Drivers</h2><div class="card">${D.map(d=>{const t=T.find(x=>x.d===d.id);return `<button class="row" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer" data-a="dedit" data-v="${d.id}"><span class="tile">${ic('users')}</span><div class="grow"><b>${esc(d.n)}</b><span class="mut">${[d.e?'Employee '+esc(d.e):'',t?esc(t.u):'No truck',usd(+d.r||0)+'/mi'].join(' · ')}</span></div><span class="chip">Edit</span></button>`}).join('')}
+ <div class="btns"><button class="btn sm" data-a="dadd">${ic('users')}Add a driver</button></div></div>`;
 }
 let deferredInstall=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -581,6 +591,13 @@ function installCard(){
 function modal(){
  const m=S.modal;if(!m)return '';
  const t=T.find(x=>x.id===S.tid)||myTruck();
+ if(m.k==='dedit'){const d=m.add?{n:'',e:'',r:''}:D.find(x=>x.id===m.v)||{n:'',e:'',r:''},me=m.v==='d0';
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${m.add?'Add a driver':'Edit driver'}"><h3>${m.add?'Add a driver':'Edit '+esc(d.n)}</h3>${me?'<p class="mut">This is you, the owner, when you drive.</p>':''}
+ <div class="fld"><label for="dnm">Name</label><input id="dnm" type="text" maxlength="50" value="${esc(d.n)}"></div>
+ <div class="fld"><label for="demp">Employee number</label><input id="demp" type="text" maxlength="20" value="${esc(d.e||'')}"></div>
+ <div class="fld"><label for="drate">Pay per mile ($)</label><input id="drate" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.60" value="${d.r===''?'':esc(String(d.r))}"></div>
+ <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="dsave" data-v="${m.add?'':m.v}">${m.add?'Add driver':'Save'}</button></div>
+ ${!m.add&&!me?`<div class="btns"><button class="btn gh sm" data-a="ddel" data-v="${m.v}">Remove this driver</button></div>`:''}</div>`}
  if(m.k==='tedit'){const x=m.add?{u:'',y:'',mk:'',vin:'',odo:'',pp:PAPERS.map(p=>[p,''])}:t;
   return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${m.add?'Add a truck':'Edit truck'}"><h3>${m.add?'Add a truck':'Edit '+esc(t.u)}</h3>
  <div class="fld"><label for="tu">Unit number or name</label><input id="tu" type="text" maxlength="40" placeholder="Unit 1" value="${esc(x.u)}"></div>
@@ -764,7 +781,7 @@ document.addEventListener('click',ev=>{
   case 'mode':if(v==='owner'&&S.mode!=='owner'){S.modal={k:'auth'};break}S.mode=v;S.scr='home';S.tid=null;autoStart();break;
   case 'auth2':S.mode='owner';S.scr='home';S.tid=null;S.modal=null;render();toast('Owner mode');return;
   case 'role':if(S.trip.on&&v!==S.role){ev.preventDefault();S.modal={k:'confirm',title:'End the running trip first?',body:'A trip is running. Switching roles saves it as it stands, then switches.',ok:'Save trip and switch',go:'role2',v};break}
-  case 'role2':if(S.trip.on)stopTrip(true);S.modal=null;S.role=v;S.mode='driver';S.scr='set';S.tid=null;S.scan=null;S.f='All';render();toast('Viewing as '+ROLES.find(r=>r[0]===v)[1]);return;
+  case 'role2':if(S.trip.on)stopTrip(true);S.modal=null;S.role=v;S.mode='driver';S.scr='set';S.tid=null;S.scan=null;S.f='All';render();toast('Viewing as '+ROLES().find(r=>r[0]===v)[1]);return;
   case 'paydrv':{S.paid[v]=true;E.filter(e=>e.d===v&&e.paid==='driver'&&e.s==='Approved').forEach(e=>e.s='Reimbursed');toast(`${dn(v)}'s pay approved`);break}
   case 'look':S.look=+v;try{localStorage.setItem('rl-look',JSON.stringify(L[+v].n))}catch(e){};toast(`Look ${+v+1}: ${L[+v].n}`);break;
   case 'auto':S.trip.auto=v==='1';autoStart();break;
@@ -797,8 +814,20 @@ document.addEventListener('click',ev=>{
   case 'truck':S.tid=v;S.scr='trucks';window.scrollTo(0,0);break;
   case 'tback':S.tid=null;break;
   case 'tst':if((v==='Assigned')&&!t.d){toast('Use Transfer to give this truck a driver');return}if(v==='Spare'||v==='Out of service')t.d=null;t.st=v;toast(`${t.u} is now ${v}`);break;
-  case 'tx':S.modal={k:'tx'};break;
+  case 'tx':if(!D.some(d=>d.id!==t.d)){toast('Add a driver first, in Settings');return}S.modal={k:'tx'};break;
   case 'tadd':S.modal={k:'tedit',add:true};break;
+  case 'cosave':{const n=$('#co').value.trim();if(!n){toast('Enter the company name');return}S.co=n;toast('Company name saved');break}
+  case 'dadd':S.modal={k:'dedit',add:true};break;
+  case 'dedit':S.modal={k:'dedit',v};break;
+  case 'dsave':{const n=$('#dnm').value.trim(),e=$('#demp').value.trim(),rs=$('#drate').value.trim(),r=+rs;
+   if(!n){toast('Enter the driver\'s name');return}
+   if(rs&&!(r>=0&&r<10)){toast('Pay per mile looks wrong');return}
+   if(D.some(x=>x.id!==v&&x.n.toLowerCase()===n.toLowerCase())){toast(`You already have a driver called ${n}`);return}
+   if(e&&D.some(x=>x.id!==v&&x.e===e)){toast(`Employee number ${e} is already used`);return}
+   if(!v){const id='d'+Date.now().toString(36);D.push({id,n,e,r:rs?r:0});MI[id]=0;S.modal=null;render();toast(`${n} added · use Transfer on a truck to give them one`);return}
+   Object.assign(D.find(x=>x.id===v),{n,e,r:rs?r:0});S.modal=null;render();toast(`${n} saved`);return}
+  case 'ddel':S.modal={k:'confirm',title:`Remove ${dn(v)}?`,body:'Their truck becomes a spare. Trips, fuel and expenses they already entered stay.',ok:'Remove driver',go:'ddel2',v};break;
+  case 'ddel2':{const i=D.findIndex(x=>x.id===v);if(i<0||v==='d0')break;const n=D[i].n;D.splice(i,1);T.forEach(x=>{if(x.d===v){x.d=null;if(x.st!=='In shop'&&x.st!=='Out of service')x.st='Spare'}});S.modal=null;render();toast(`${n} removed`);return}
   case 'tedit':S.modal={k:'tedit'};break;
   case 'tsave':{const add=v==='add',u=$('#tu').value.trim(),odoS=$('#todo2').value.trim(),odo=Math.round(+odoS),yr=$('#ty').value.trim();
    if(!u){toast('Give the truck a unit number or name');return}
