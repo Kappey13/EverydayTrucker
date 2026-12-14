@@ -11,6 +11,13 @@ Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents
 | `ios/` | Xcode project (Capacitor) for the Apple App Store |
 | `assets/` | Source icon and splash images used to generate the store icons |
 
+## Updating the website
+After changing anything in `www/`, publish it with:
+```
+git subtree split --prefix www -b gh-pages && git push -f origin gh-pages
+```
+Also bump the cache name in `www/sw.js` (`et-v2` → `et-v3`) so phones pick up the new version.
+
 ## Three ways to run it
 
 **1. Try it on your computer**
@@ -18,7 +25,7 @@ Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents
 npm run serve        # then open http://localhost:8080
 ```
 
-**2. Install it on a phone from the web (fastest, free).** Host the `www/` folder on any HTTPS site (GitHub Pages, Netlify, Cloudflare Pages). On the phone, open the link:
+**2. Install it on a phone from the web (fastest, free).** It's live at **https://kappey13.github.io/EverydayTrucker/** (GitHub Pages serves the `gh-pages` branch, which holds the `www/` folder). On the phone, open the link:
 - Android (Chrome): menu ⋮ → **Install app**
 - iPhone (Safari): Share → **Add to Home Screen**
 
