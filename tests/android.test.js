@@ -41,9 +41,11 @@ async function drive(from, to, n, ms = 1200) {
 
 // Crash lines and app messages from the phone's log, to explain any failure.
 function report() {
-  try { console.log('app process:', adb(`shell pidof ${PKG}`).trim() || 'not running'); } catch (e) { console.log('app process: not running'); }
-  try { console.log('--- crashes ---\n' + adb('logcat -d -b crash').split('\n').slice(0, 60).join('\n')); } catch (e) {}
-  try { console.log('--- app log ---\n' + adb('logcat -d').split('\n').filter(l => /Capacitor|BackgroundGeolocation|chromium|everydaytrucker|FATAL/i.test(l)).slice(-80).join('\n')); } catch (e) {}
+  const sh = c => { try { return execSync(`adb shell "${c}"`, { maxBuffer: 64 << 20 }).toString().trim(); } catch (e) { return ''; } };
+  console.log('app process:', sh(`pidof ${PKG}`) || 'not running');
+  console.log('--- crashes ---\n' + sh('logcat -d -b crash | tail -n 60'));
+  console.log('--- process ends ---\n' + sh(`logcat -d -b events | grep -iE 'am_kill|am_proc_died|am_crash|am_anr|am_low_memory' | tail -n 30`));
+  console.log('--- system ---\n' + sh(`logcat -d | grep -iE 'everydaytrucker|lowmemorykiller|Killing |ANR in|BackgroundGeolocation|Capacitor|ForegroundService|FATAL' | tail -n 120`));
 }
 (async () => {
   [dev] = await android.devices();
