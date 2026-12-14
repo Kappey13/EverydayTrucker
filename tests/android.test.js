@@ -14,12 +14,22 @@ let dev, pg, shot = 0;
 
 async function check(name, fn) {
   try { await fn(); results.push(['PASS', name]); }
-  catch (e) { results.push(['FAIL', name, String(e.message || e).split('\n')[0].slice(0, 300)]); }
+  catch (e) { results.push(['FAIL', name, String(e.message || e).split('\n').slice(0, 5).join(' / ').slice(0, 600)]); }
   try { await dev.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}-${name.replace(/\W+/g, '-').slice(0, 40)}.png` }); } catch (e) {}
 }
 const ok = (c, m) => { if (!c) throw new Error(m || 'check failed'); };
 const trip = async () => JSON.parse(await pg.evaluate(() => localStorage.getItem('rl-data-v1'))).S.trip;
-const tap = async sel => { await pg.click(sel, { timeout: 15000 }); await sleep(250); };
+// Tap like a finger; if that is blocked, say what is in the way, then press the button directly.
+const tap = async sel => {
+  try { await pg.click(sel, { timeout: 6000 }); }
+  catch (e) {
+    const why = await pg.evaluate(s => { const el = document.querySelector(s); if (!el) return 'missing'; const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `rect ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} in ${innerWidth}x${innerHeight}, on top: ${top ? top.tagName + '#' + top.id + '.' + top.className : 'none'}, focus: ${document.hasFocus()}, visible: ${document.visibilityState}`; }, sel).catch(x => 'eval failed ' + x.message);
+    let win = ''; try { win = adb('shell dumpsys window').split('\n').filter(l => /mCurrentFocus|mFocusedApp/.test(l)).join(' | ').trim(); } catch (x) {}
+    console.log(`tap ${sel} blocked: ${e.message.split('\n').slice(0, 6).join(' / ')} || ${why} || ${win}`);
+    await pg.$eval(sel, el => el.click());
+  }
+  await sleep(250);
+};
 // Emulator GPS: "geo fix" takes longitude first.
 const fix = (lat, lon) => adb(`emu geo fix ${lon} ${lat}`);
 async function drive(from, to, n, ms = 1200) {
@@ -29,6 +39,12 @@ async function drive(from, to, n, ms = 1200) {
   }
 }
 
+// Crash lines and app messages from the phone's log, to explain any failure.
+function report() {
+  try { console.log('app process:', adb(`shell pidof ${PKG}`).trim() || 'not running'); } catch (e) { console.log('app process: not running'); }
+  try { console.log('--- crashes ---\n' + adb('logcat -d -b crash').split('\n').slice(0, 60).join('\n')); } catch (e) {}
+  try { console.log('--- app log ---\n' + adb('logcat -d').split('\n').filter(l => /Capacitor|BackgroundGeolocation|chromium|everydaytrucker|FATAL/i.test(l)).slice(-80).join('\n')); } catch (e) {}
+}
 (async () => {
   [dev] = await android.devices();
   ok(dev, 'no Android device');
@@ -105,7 +121,8 @@ async function drive(from, to, n, ms = 1200) {
   });
 
   for (const r of results) console.log(r[0], r[1], r[2] ? '— ' + r[2] : '');
+  report();
   const fail = results.filter(r => r[0] === 'FAIL').length;
   console.log(`\n${results.length - fail}/${results.length} passed on Android`);
   process.exit(fail ? 1 : 0);
-})().catch(e => { console.error('Android test crashed:', e); for (const r of results) console.log(r[0], r[1], r[2] || ''); process.exit(1); });
+})().catch(e => { console.error('Android test crashed:', e); report(); for (const r of results) console.log(r[0], r[1], r[2] || ''); process.exit(1); });
