@@ -72,6 +72,11 @@ function report() {
   pg.setDefaultTimeout(30000);
   step('connected');
   await pg.waitForSelector('#nv button', { timeout: 60000 });
+  await check('loading screen shows the motto, then clears', async () => {
+    const t = await pg.evaluate(() => { const s = document.getElementById('splash'); return s ? s.textContent : 'gone'; });
+    ok(t === 'gone' || t.includes('For Truckers, By Truckers'), 'splash text: ' + t);
+    await pg.waitForSelector('#splash', { state: 'detached', timeout: 8000 });
+  });
 
   await check('app opens with six tabs at the bottom', async () => {
     ok((await pg.$$('#nv button')).length === 6, 'tab count');
