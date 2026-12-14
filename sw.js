@@ -1,5 +1,5 @@
 // Everyday Trucker offline worker: app shell cache-first, fonts stale-while-revalidate.
-const V = 'et-v6';
+const V = 'et-v7';
 const SHELL = ['./', 'index.html', 'states.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
