@@ -7,12 +7,16 @@ const fs = require('fs');
 const PKG = 'com.everydaytrucker.app';
 const SHOTS = 'android-shots';
 fs.mkdirSync(SHOTS, { recursive: true });
-const adb = c => execSync('adb ' + c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+const adb = c => execSync('adb ' + c, { stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }).toString();
+const step = m => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+// Never hang the build: give up after 10 minutes and print what happened.
+setTimeout(() => { step('test took over 10 minutes, stopping'); for (const r of results) console.log(r[0], r[1], r[2] || ''); report(); process.exit(1); }, 600000).unref();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
 let dev, pg, shot = 0;
 
 async function check(name, fn) {
+  step(name);
   try { await fn(); results.push(['PASS', name]); }
   catch (e) { results.push(['FAIL', name, String(e.message || e).split('\n').slice(0, 5).join(' / ').slice(0, 600)]); }
   try { await dev.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}-${name.replace(/\W+/g, '-').slice(0, 40)}.png` }); } catch (e) {}
@@ -41,7 +45,7 @@ async function drive(from, to, n, ms = 1200) {
 
 // Crash lines and app messages from the phone's log, to explain any failure.
 function report() {
-  const sh = c => { try { return execSync(`adb shell "${c}"`, { maxBuffer: 64 << 20 }).toString().trim(); } catch (e) { return ''; } };
+  const sh = c => { try { return execSync(`adb shell "${c}"`, { maxBuffer: 64 << 20, timeout: 30000 }).toString().trim(); } catch (e) { return ''; } };
   console.log('app process:', sh(`pidof ${PKG}`) || 'not running');
   console.log('--- crashes ---\n' + sh('logcat -d -b crash | tail -n 60'));
   console.log('--- process ends ---\n' + sh(`logcat -d -b events | grep -iE 'am_kill|am_proc_died|am_crash|am_anr|am_low_memory' | tail -n 30`));
@@ -58,9 +62,13 @@ function report() {
     while (same < 6 && Date.now() - t0 < 240000) { await sleep(5000); let p = ''; try { p = adb('shell pidof com.google.android.gms.persistent').trim(); } catch (e) {} same = p && p === last ? same + 1 : 0; last = p; }
     console.log(`Play services settled after ${Math.round((Date.now() - t0) / 1000)} s`); }
   fix(35.22, -100.10);
-  adb(`shell am start -n ${PKG}/.MainActivity`);
-  const wv = await dev.webView({ pkg: PKG }, { timeout: 90000 });
+  step('starting the app');
+  adb(`shell am start -W -n ${PKG}/.MainActivity`);
+  step('connecting to the app screen');
+  const wv = await Promise.race([dev.webView({ pkg: PKG }, { timeout: 90000 }), sleep(120000).then(() => { throw new Error('could not connect to the app screen in 2 minutes'); })]);
   pg = await wv.page();
+  pg.setDefaultTimeout(30000);
+  step('connected');
   await pg.waitForSelector('#nv button', { timeout: 60000 });
 
   await check('app opens with six tabs at the bottom', async () => {
