@@ -230,9 +230,26 @@ const usd=n=>(+n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
 const num=n=>Math.round(n).toLocaleString('en-US');
 const today=new Date();
 const fmtDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-const TODAY=fmtDay(today);
-const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const dLeft=s=>{const [y,m,d]=String(s).split('-').map(Number);const n=new Date();return Math.round((new Date(y,m-1,d)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
+/* ---------- Time zone: dates and times follow where the driver is (GPS → state → zone), else the phone's own zone ---------- */
+const ZN={'America/New_York':'Eastern','America/Chicago':'Central','America/Denver':'Mountain','America/Phoenix':'Arizona','America/Los_Angeles':'Pacific','America/Anchorage':'Alaska','Pacific/Honolulu':'Hawaii'};
+const PHONE_TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}})();
+// Zone for a spot in a state; states split between two zones use the line's rough longitude.
+function tzFor(st,lat,lon){const E='America/New_York',C='America/Chicago',M='America/Denver',P='America/Los_Angeles';
+ switch(st){case 'AZ':return 'America/Phoenix';case 'AK':return 'America/Anchorage';case 'HI':return 'Pacific/Honolulu';
+ case 'TX':return lon<-104.9?M:C;case 'FL':return lon<-85.0&&lat>29.6?C:E;case 'TN':return lon<(lat<35.3?-85.45:-84.95)?C:E;
+ case 'KY':return lon<(lat<37.2?-85.0:-86.0)?C:E;case 'IN':return lon<-86.75&&(lat>40.9||lat<38.6)?C:E;case 'MI':return lon<-87.6&&lat>45.0?C:E;
+ case 'ND':return lon<-101.3&&lat<47.6?M:C;case 'SD':return lon<-100.6?M:C;case 'NE':return lon<-101.35?M:C;case 'KS':return lon<-101.45?M:C;
+ case 'ID':return lat>45.55?P:M;case 'OR':return lon>-118.2&&lat<44.6?M:P}
+ if('CT DE DC GA ME MD MA NH NJ NY NC OH PA RI SC VT VA WV'.includes(st))return E;if('AL AR IL IA LA MN MS MO OK WI'.includes(st))return C;
+ if('CO MT NM UT WY'.includes(st))return M;if('CA WA NV'.includes(st))return P;return null}
+function TZ(){try{if(S.tzSet&&S.tzSet!=='auto')return S.tzSet;if(S.tz&&S.tz.z)return S.tz.z}catch(e){}return PHONE_TZ||undefined}
+function zParts(ms=Date.now()){try{const o={};new Intl.DateTimeFormat('en-US',{timeZone:TZ(),year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(ms).forEach(x=>{if(x.type!=='literal')o[x.type]=+x.value});if(o.year&&o.month&&o.day)return o}catch(e){}const d=new Date(ms);return {year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),hour:d.getHours(),minute:d.getMinutes()}}
+const zToday=()=>{const x=zParts();return new Date(x.year,x.month-1,x.day)};
+const fmtTime=(ms=Date.now())=>{try{return new Date(ms).toLocaleTimeString('en-US',{timeZone:TZ(),hour:'numeric',minute:'2-digit',timeZoneName:'short'})}catch(e){return new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}};
+const tzName=z=>ZN[z]||String(z||'').split('/').pop().replace(/_/g,' ')||'Phone';
+let TODAY=fmtDay(today);
+const dayKey=()=>{const d=zToday();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const dLeft=s=>{const [y,m,d]=String(s).split('-').map(Number);return Math.round((new Date(y,m-1,d)-zToday())/864e5)};
 const fmtDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
 // Expiration chip: days left counted from today, so a renewed paper shows its new count right away.
 const expChip=d=>{if(!d)return '<span class="chip">No date</span>';const x=dLeft(d),pl=n=>n+' day'+(n===1?'':'s');return x<0?`<span class="chip w">Expired ${pl(-x)} ago</span>`:x===0?'<span class="chip w">Expires today</span>':`<span class="chip ${x<=30?'w':''}">${pl(x)} left</span>`};
@@ -242,7 +259,7 @@ const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(
 const SAMPLE_NOTE0='Includes sample data · reset or clear it in Settings';
 
 /* ---------- Sample data (first launch) ---------- */
-const isoIn=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const isoIn=n=>{const d=zToday();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const D=[{id:'d0',n:'You (owner)',e:'1001',r:.65,pp:[{k:'CDL',no:'',exp:isoIn(870)},{k:'Medical card',no:'',exp:isoIn(78)}]},{id:'d1',n:'Marcus Hill',e:'1042',r:.62,pp:[{k:'CDL',no:'',exp:isoIn(612)},{k:'Medical card',no:'',exp:isoIn(21)}]},{id:'d2',n:'Dana Ortiz',e:'1057',r:.60,pp:[{k:'CDL',no:'',exp:isoIn(1290)},{k:'Medical card',no:'',exp:isoIn(-6)}]},{id:'d3',n:'Lee Carter',e:'1063',r:.60,pp:[{k:'CDL',no:'',exp:isoIn(340)},{k:'Medical card',no:'',exp:isoIn(178)}]}];
 const dpp=id=>{const d=D.find(x=>x.id===id);if(!d)return [];if(!Array.isArray(d.pp))d.pp=[];return d.pp};
 const av=(id,c='',ph)=>{const d=D.find(x=>x.id===id)||{n:''};ph=ph===undefined?d.ph:ph;if(ph)return `<img class="av ${c}" src="${esc(ph)}" alt="Photo of ${esc(d.n||'driver')}">`;const i=String(d.n||'').trim().split(/\s+/).filter(w=>/^\p{L}/u.test(w)&&!/^\(?owner\)?$/i.test(w)).map(w=>w[0]).slice(0,2).join('').toUpperCase();return `<span class="av ${c}" aria-hidden="true">${esc(i)||ic('users')}</span>`};
@@ -304,13 +321,13 @@ const FIXED=()=>SAMPLE()?1050:0,REV=()=>SAMPLE()?4150:0,GALB=()=>SAMPLE()?60:0;
 const earnedWk=()=>REV()+INV.filter(i=>i.d&&i.d>=weekStart()).reduce((a,i)=>a+(+i.a||0),0);
 const nextInv=()=>'INV-'+(Math.max(1000,...INV.map(i=>+String(i.id).replace(/\D/g,'')||0))+1);
 const newCode=n=>{const w=String(n||'').toUpperCase().replace(/[^A-Z ]/g,'').split(/\s+/).filter(x=>x&&!['LLC','INC','CO','THE','AND'].includes(x));return ((w.map(x=>x[0]).join('')||'ET')+'XX').slice(0,3)+'-'+String(1000+Math.floor(Math.random()*9000))};
-const isoDay=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDay(d)};
+const isoDay=(d=zToday())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const weekStart=()=>{const d=zToday();d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDay(d)};
 const tripMi=e=>e.k==='trip'&&e.st?Object.values(e.st).reduce((a,b)=>a+b,0):0;
 const DV=['Brakes and air lines','Tires and wheels','Lights and reflectors','Coupling and fifth wheel','Steering','Horn, wipers and mirrors','Fluid leaks','Emergency equipment'];
 const GOAL=4500,DET_RATE=50,DET_FREE=120;
 const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0,last:null,est:0});
-let S={tour:null,toured:false,co:CO0,code:'LOF-4827',goal:GOAL,setup:false,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
+let S={tz:null,tzSet:'auto',tour:null,toured:false,co:CO0,code:'LOF-4827',goal:GOAL,setup:false,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
 
 /* ---------- Saving on the phone ---------- */
 const KEY='rl-data-v1';
@@ -331,12 +348,12 @@ async function cloudStart(){
 let cloudSynced=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
 function saveNow(){const json=snapshot();try{localStorage.setItem(KEY,json)}catch(e){}cloudPush(json)}
-function snapshot(){return JSON.stringify({v:1,t:Date.now(),E,T,DOCS,INV,MI,D,S:{co:S.co,code:S.code,goal:S.goal,setup:S.setup,role:S.role,paid:S.paid,newLoad:S.newLoad,det:S.det,dvir:S.dvir,look:S.look,sample:S.sample,mode:S.mode==='owner'?'driver':S.mode,trip:S.trip}})}
+function snapshot(){return JSON.stringify({v:1,t:Date.now(),E,T,DOCS,INV,MI,D,S:{co:S.co,code:S.code,goal:S.goal,setup:S.setup,role:S.role,paid:S.paid,newLoad:S.newLoad,det:S.det,dvir:S.dvir,look:S.look,sample:S.sample,mode:S.mode==='owner'?'driver':S.mode,trip:S.trip,tz:S.tz,tzSet:S.tzSet}})}
 function put(a,b){if(Array.isArray(b))a.splice(0,a.length,...b)}
 function load(src){
  try{const d=JSON.parse(src||localStorage.getItem(KEY));if(!d)return false;localT=d.t||0;
   put(E,d.E);put(T,d.T);put(DOCS,d.DOCS);put(INV,d.INV);Object.assign(MI,d.MI||{});put(D,d.D);
-  const s=d.S||{};if(typeof s.co==='string')S.co=s.co;if(s.code)S.code=s.code;if(+s.goal>0)S.goal=+s.goal;S.setup=!!s.setup;Object.assign(S,{role:s.role||S.role,paid:s.paid||{},newLoad:s.newLoad!==false,det:s.det||S.det,dvir:s.dvir||S.dvir,look:Number.isInteger(s.look)?s.look:S.look,mode:s.mode||'driver',sample:s.sample});
+  const s=d.S||{};if(typeof s.co==='string')S.co=s.co;if(s.code)S.code=s.code;if(+s.goal>0)S.goal=+s.goal;S.setup=!!s.setup;Object.assign(S,{role:s.role||S.role,paid:s.paid||{},newLoad:s.newLoad!==false,det:s.det||S.det,dvir:s.dvir||S.dvir,look:Number.isInteger(s.look)?s.look:S.look,mode:s.mode||'driver',sample:s.sample,tz:s.tz||null,tzSet:s.tzSet||'auto'});
   if(s.trip)S.trip={...newTrip(),...s.trip};
   return true}catch(e){return false}
 }
@@ -372,6 +389,10 @@ function applyLook(){
 function tabs(){if(S.role==='oo')return [['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['money','Money','cash'],['trucks','My Truck','truck'],['docs','Docs','file']];return !ownerView()?[['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['pay','My Pay','cash'],['trucks','My Truck','truck'],['docs','Docs','file']]:[['home','Fleet','home'],['appr','Approvals','check'],['money','Money','cash'],['trucks','Trucks','truck'],['docs','Docs','file'],['set','Settings','gear']]}
 function keepD(){const g=i=>{const x=$('#'+i);return x?x.value:undefined};if(S.modal)S.modal.f={n:g('dnm'),e:g('demp'),r:g('drate')}}
 function shrinkPhoto(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),n=Math.min(320,s),c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(u);no()};img.src=u})}
+function tzCard(){const z=TZ(),auto=S.tzSet==='auto',from=!auto?'set by you':S.tz&&S.tz.z?`from your location (${esc(S.tz.st)})`:'from the phone · turn on location to follow where you are';
+ return `<h2>Time and date</h2><div class="card"><div class="row" style="padding-top:0"><span class="tile">${ic('clock')}</span><div class="grow"><b id="tznow">${esc(fmtTime())} · ${esc(fmtDay(zToday()))}</b><span class="mut">${esc(tzName(z))} time, ${from}</span></div></div>
+ <div class="fld"><label for="tzsel">Time zone</label><select id="tzsel"><option value="auto" ${auto?'selected':''}>Automatic (where I am)</option>${Object.entries(ZN).map(([k,n])=>`<option value="${k}" ${!auto&&S.tzSet===k?'selected':''}>${n}</option>`).join('')}</select></div>
+ ${auto&&!(S.tz&&S.tz.z)?`<div class="btns"><button class="btn sm gh" data-a="tzloc">${ic('route')}Use my location</button></div>`:''}<p class="mut" style="font-size:13px;margin-top:8px">Dates on fuel, trips and papers, the week's miles and the clock in trips all use this. It changes by itself when you cross into a new time zone.</p></div>`}
 function header(){
  const k=L[S.look]||L[0],t=myTruck();
  const co=esc(S.co||'Your company'),sub=S.role==='cd'?`${t?t.u:'No truck'}${emp(ME())?' · Employee '+emp(ME()):''} · ${co}`:S.role==='oo'?`${t?t.u:'No truck'} · ${S.co&&S.co!==CO0?esc(S.co):'Owner-operator'}`:S.mode==='driver'?`${t?t.u:'No truck'}${emp('d0')?' · Employee '+emp('d0'):''}`:`${co} · Owner`;
@@ -398,7 +419,7 @@ function entryRow(e,own){return `<div class="row"><span class="tile">${ic(kIc[e.
 const svcCard=(n,t)=>n?`<div class="card"><div class="row" style="padding:0;border:0"><span class="tile">${ic('wrench')}</span><div class="grow"><b>${esc(n.s.n)} · ${esc(t.u)}</b><span class="mut">${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}</span><div class="bar"><i class="${n.w?'w':''}" style="width:${n.pct}%"></i></div></div></div></div>`:'<div class="card"><p class="mut">No services scheduled. Add them under My Truck.</p></div>';
 const wkBars=()=>{const td=isoDay(),now=E.filter(e=>e.d===ME()&&e.date===td).reduce((a,e)=>a+tripMi(e),0)+S.trip.mi,W=WK(),max=Math.max(...W.map(x=>x[1]),now,1),days=[...W,['Today',now]];return `<div class="wk" aria-label="Miles by day">${days.map(([d,m],i)=>`<div><i class="${i===days.length-1?'t':''}" style="height:${Math.max(3,m/max*56)}px"></i><span>${d==='Today'?'Now':d.slice(0,2)}</span></div>`).join('')}</div>`};
 const quickActs=()=>{const acts=[['scan','scan','Scan','Receipt, invoice or BOL'],['fuel','fuel','Fuel','Log a fill-up'],['receipt','expense','Expense','Tolls, scales, meals'],['route','trip',S.trip.on?'End trip':'Start trip',S.trip.on?num(S.trip.mi)+' mi so far':(S.trip.auto?'Auto-start is on':'Manual start')]];return `<div class="acts">${acts.map(([i,a,l,s])=>`<button class="act" data-a="${a==='trip'||a==='scan'?'go':'quick'}" data-v="${a}">${ic(i)}<span class="lbl">${l}<small>${s}</small></span><span class="chev">${ic('chev')}</span></button>`).join('')}</div>`};
-const liveBar=()=>S.trip.on?`<div class="live"><span class="dot"></span>Trip running · ${S.trip.mi.toFixed(1)} mi · in ${esc(S.trip.cur||'TX')}</div>`:'';
+const liveBar=()=>S.trip.on?`<div class="live"><span class="dot"></span>Trip running · ${S.trip.mi.toFixed(1)} mi · in ${esc(S.trip.cur||'TX')} · ${esc(fmtTime())}</div>`:'';
 
 // Adds or renews a driver's paper. A paper of the same kind is replaced, so the countdown starts over from the new date.
 function savePaper(id,q,i){
@@ -626,6 +647,7 @@ function appr(){
 function settings(){
  return `${coCard()}<h2 style="margin-top:4px">Viewing as</h2><p class="mut" style="margin-bottom:10px">Until company accounts are connected, pick the role this phone uses.</p>
  <div class="card">${ROLES().map(([v,l,x])=>`<label class="opt"><input type="radio" name="role" data-a="role" data-v="${v}" ${S.role===v?'checked':''}><span><b>${l}</b><span class="mut" style="display:block">${x}</span></span></label>`).join('')}</div>
+ ${tzCard()}
  <h2>Choose a look</h2><p class="mut" style="margin-bottom:12px">Each look sets its own layout, theme and colors.</p>
  <div class="looks">${L.map((k,i)=>`<button class="lk" data-a="look" data-v="${i}" aria-pressed="${S.look===i}"><div class="pv" style="background:${k.img||k.c.bg}"><div class="pb" style="background:${k.c.bar};border:1px solid ${k.c.line}"></div><div class="pc" style="background:${k.c.card};border-radius:${k.rad}"><span class="pa" style="background:${k.c.acc}"></span><span class="pt" style="font-family:${esc(k.head)};color:${k.c.ink}">$1.24</span></div><div class="pb" style="background:${k.c.acc};width:100%;margin-top:auto;border-radius:4px"></div></div><div class="nm"><b>${i+1}. ${k.n}</b><span>${k.d}</span></div></button>`).join('')}</div>
  <h2>How to use the app</h2>
@@ -762,7 +784,7 @@ function modal(){
  return '';
 }
 
-function render(){
+function render(){TODAY=fmtDay(zToday());
  applyLook();
  $('#hd').innerHTML=header();
  $('#nv').innerHTML=navHtml();
@@ -794,6 +816,13 @@ function segState(a,b){const tr=S.trip;if(!tr.stAuto)return tr.cur;return stateA
 function noteState(c){const tr=S.trip;if(!tr.stAuto)return;const s=stateAt(c.latitude,c.longitude);if(!s||s===tr.cur){tr.pend=null;return}
  if(!tr.mi){tr.cur=s;tr.pend=null;return}
  if(tr.pend===s){tr.cur=s;tr.pend=null;toast('Entered '+s+' · miles now count for '+s)}else tr.pend=s}
+// Location → time zone. Called on trip GPS readings and on a quick check when the app opens.
+let tzT=0;
+function noteTz(c,force){if(!force&&Date.now()-tzT<6e4)return;tzT=Date.now();const go=()=>{const st=stateAt(c.latitude,c.longitude),z=st&&tzFor(st,c.latitude,c.longitude);if(!z)return;const prev=S.tz&&S.tz.z,was=TZ();S.tz={z,st,t:Date.now()};if(S.tzSet!=='auto'||(z===was&&prev===z)){save();return}
+ if(prev&&z!==was)toast(`Now on ${tzName(z)} time · ${fmtTime()}`);const a=document.activeElement;if(S.modal||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))save();else render()};GEO?go():loadGeo().then(g=>g&&go())}
+function checkTz(){if(S.tzSet!=='auto'||!('geolocation' in navigator))return;const ask=()=>navigator.geolocation.getCurrentPosition(p=>noteTz(p.coords,1),()=>{},{enableHighAccuracy:false,maximumAge:15*6e4,timeout:2e4});
+ if(NATIVE){if(S.tz||S.trip.last)ask();return}
+ if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(x=>{if(x.state==='granted')ask()},()=>{})}
 function addMiles(d,st){const tr=S.trip,k=st||tr.cur;tr.mi+=d;tr.st[k]=(tr.st[k]||0)+d;myTruck().odo+=d;soft()}
 // Simulated drive along I-40 and I-35: Amarillo TX → Oklahoma City OK → Wichita KS
 const SIM=[[35.222,-101.831],[35.214,-100.249],[35.229,-99.881],[35.411,-99.404],[35.468,-97.516],[36.287,-97.288],[37.002,-97.331],[37.687,-97.330]].map(([a,b])=>({latitude:a,longitude:b}));
@@ -825,7 +854,7 @@ function track(){
 }
 // One GPS reading. Long stretches (e.g. after the phone was locked) are split into 1-mile pieces so each piece goes to the right state.
 function onFix(c){
- if(!S.trip.on||c.accuracy>150)return;const tr=S.trip,now=Date.now(),here={latitude:c.latitude,longitude:c.longitude,t:now};
+ if(!S.trip.on||c.accuracy>150)return;noteTz(c);const tr=S.trip,now=Date.now(),here={latitude:c.latitude,longitude:c.longitude,t:now};
  if(lastPos){
   const d=hav(lastPos,c),gap=now-lastPos.t;if(d<0.02)return;/* ignore jitter */
   if(d>gap/36e5*110+1){lastPos=tr.last=here;return}/* ignore impossible jumps */
@@ -957,6 +986,7 @@ document.addEventListener('click',ev=>{
    if(e&&D.some(x=>x.id!==v&&x.e===e)){toast(`Employee number ${e} is already used`);return}
    const ph=S.modal&&S.modal.ph;if(!v){const id='d'+Date.now().toString(36);D.push(Object.assign({id,n,e,r:rs?r:0},ph?{ph}:{}));MI[id]=0;S.modal=null;render();toast(`${n} added · use Transfer on a truck to give them one`);return}
    const dd=D.find(x=>x.id===v);Object.assign(dd,{n,e,r:rs?r:0});if(ph!==undefined){if(ph)dd.ph=ph;else delete dd.ph}S.modal=null;render();toast(`${n} saved`);return}
+  case 'tzloc':if(!('geolocation' in navigator)){toast('Location is not available on this device');return}navigator.geolocation.getCurrentPosition(p=>{noteTz(p.coords,1);toast('Time zone set from your location')},()=>toast('Location is off · allow location for Everyday Trucker'),{enableHighAccuracy:false,maximumAge:6e5,timeout:2e4});return;
   case 'dphx':keepD();S.modal.ph='';break;
   case 'ddel':S.modal={k:'confirm',title:`Remove ${dn(v)}?`,body:'Their truck becomes a spare. Trips, fuel and expenses they already entered stay.',ok:'Remove driver',go:'ddel2',v};break;
   case 'ddel2':{const i=D.findIndex(x=>x.id===v);if(i<0||v==='d0')break;const n=D[i].n;D.splice(i,1);T.forEach(x=>{if(x.d===v){x.d=null;if(x.st!=='In shop'&&x.st!=='Out of service')x.st='Spare'}});S.modal=null;render();toast(`${n} removed`);return}
@@ -988,7 +1018,7 @@ document.addEventListener('click',ev=>{
    S.dvn={};S.dvNote='';S.modal=null;render();toast(def.length?`${def.length} defect${def.length>1?'s':''} sent to the owner`+(note?' with your note':''):note?'Inspection saved · note sent to the owner':'Inspection saved');return}
   case 'notedone':{const n=(t.notes||[])[+v];if(n){t.notes.splice(+v,1);toast('Marked taken care of')}break}
   case 'fixed':t.open.splice(+v,1);toast('Repair closed');break;
-  case 'arrive':S.det={on:true,min:S.det.min,since:Date.now()};toast('Arrival time stamped · '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));break;
+  case 'arrive':S.det={on:true,min:S.det.min,since:Date.now()};toast('Arrival time stamped · '+fmtTime());break;
   case 'depart':S.det={on:false,min:detMin(),since:null};toast(`Departed · ${hm(S.det.min)} on site`);break;
   case 'newinv':S.modal={k:'inv',v};break;
   case 'inv3':{const b=$('#ib').value.trim(),l=$('#il').value.trim(),a=+$('#ia').value||0,dt=+$('#idt').value||0,x=+$('#ix').value||0,tot=Math.round((a+dt+x)*100)/100;
@@ -1026,6 +1056,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='q'){S.q=el.value;$('#dl').innerHTML=docList()}if(el.dataset.dvn!==undefined){S.dvn=S.dvn||{};S.dvn[el.dataset.dvn]=el.value}if(el.dataset.dvnote){S.dvNote=el.value}if(el.dataset.fld&&S.edit){S.edit[+el.dataset.e][el.dataset.fld]=el.value}});
 document.addEventListener('change',ev=>{
  const el=ev.target;
+ if(el.id==='tzsel'){S.tzSet=el.value;if(el.value==='auto')checkTz();render();toast(el.value==='auto'?'Time follows where you are':`Time set to ${tzName(el.value)}`);return}
  if(el.id==='stsel'){S.trip.cur=el.value;S.trip.stAuto=false;el.blur();render();return}
  if(el.id==='dph'&&el.files[0]&&S.modal){const m=S.modal;keepD();shrinkPhoto(el.files[0]).then(u=>{if(S.modal===m){m.ph=u;render();toast('Photo added · tap Save to keep it')}},()=>toast('Could not open that picture'));return}
  if(el.id==='file'&&el.files[0]){const f=el.files[0];S.scan={k:S.stype||'fuel',step:'read',name:f.name};render();
@@ -1036,8 +1067,10 @@ document.addEventListener('change',ev=>{
  if(el.id==='restore'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.E)||!Array.isArray(d.T))throw 0;stopTracking();try{localStorage.setItem(KEY,r.result)}catch(e){}load(r.result);saveNow();render();toast('Backup restored')}catch(e){toast('That file is not a Everyday Trucker backup')}};r.readAsText(el.files[0])}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&(S.modal||S.drawer)){S.modal=null;S.drawer=false;render()}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();else if(S.trip.on&&S.trip.src==='gps'&&!BG)track()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();else{if(S.trip.on&&S.trip.src==='gps'&&!BG)track();if(!S.trip.on)checkTz();if(fmtDay(zToday())!==TODAY)render()}});
 setInterval(()=>{if(S.det.on&&S.scr==='trip')soft()},30000);
+setInterval(()=>{if(document.visibilityState!=='visible')return;if(fmtDay(zToday())!==TODAY)render();else if(S.trip.on)soft()},60000);
+setInterval(()=>{if(document.visibilityState==='visible'&&!S.trip.on)checkTz()},15*6e4);setTimeout(checkTz,1500);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.scr==='set')render()});
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
