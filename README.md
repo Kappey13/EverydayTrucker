@@ -1,0 +1,50 @@
+# Road Ledger
+
+Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents for owner-operators, company drivers and small-fleet owners. Built from the Road Ledger prototype.
+
+## What's here
+
+| Folder | What it is |
+| --- | --- |
+| `www/` | The app itself: `index.html`, offline worker `sw.js`, `manifest.webmanifest`, icons |
+| `android/` | Android Studio project (Capacitor) for the Google Play Store |
+| `ios/` | Xcode project (Capacitor) for the Apple App Store |
+| `assets/` | Source icon and splash images used to generate the store icons |
+
+## Three ways to run it
+
+**1. Try it on your computer**
+```
+npm run serve        # then open http://localhost:8080
+```
+
+**2. Install it on a phone from the web (fastest, free).** Host the `www/` folder on any HTTPS site (GitHub Pages, Netlify, Cloudflare Pages). On the phone, open the link:
+- Android (Chrome): menu ⋮ → **Install app**
+- iPhone (Safari): Share → **Add to Home Screen**
+
+It opens full screen and works with no signal.
+
+**3. Build the store apps**
+```
+npm install
+npx cap sync                 # copy www/ into the native projects after any change
+npx cap open android         # Android Studio → Build → Generate Signed Bundle (.aab) → Play Console
+npx cap open ios             # Xcode (Mac only) → Product → Archive → App Store Connect
+```
+You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an Apple Developer account ($99/year) for iPhone. A Google Play developer account is a one-time $25.
+
+## What works now
+- Every screen from the prototype: home, trips, scan, My Pay, money, trucks, docs, approvals, settings, four looks
+- **Saved on the phone**: entries, trips, documents, invoices, schedules, inspections and settings survive closing the app
+- **Real GPS trip miles** (with the app open), credited to the state you pick; IFTA odometer prompts at start and end
+- **Real fuel and expense entry**, real detention clock based on actual time, daily pre-trip inspection
+- **Photo capture** for documents (you type in the details)
+- **IFTA CSV export** of trip miles by state and fuel, **backup and restore** (JSON), reset or clear data
+- Works offline; installable on Android and iPhone
+
+## Not built yet (needs a server or native plugins)
+- **Company accounts and syncing**: drivers joining by company code, approvals reaching the owner's phone, server-enforced roles. Today each phone keeps its own data, and the role is picked in Settings. Next step: a backend such as Supabase or Firebase.
+- **Automatic receipt reading (OCR)**: the scan form opens for you to type in. Next step: a cloud OCR service, or on-device ML Kit (Android) / Vision (iOS) through a plugin.
+- **Background GPS while the phone is locked**: add `@capacitor-community/background-geolocation` to the native builds, with the "Always" location permission and Android's tracking notification.
+- **Automatic state detection** for miles: needs state boundary data or reverse geocoding.
+- Real Face ID before Owner mode (`@capacitor-community/biometric-auth` or similar).

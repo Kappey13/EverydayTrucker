@@ -1,0 +1,20 @@
+{
+  "name": "road-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Road Ledger: fuel, trips, IFTA miles, maintenance, expenses and documents for truckers and small fleets.",
+  "scripts": {
+    "serve": "npx --yes http-server www -p 8080 -c-1",
+    "sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}
