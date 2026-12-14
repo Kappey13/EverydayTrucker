@@ -49,6 +49,13 @@ jobs:
           ET_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ET_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleRelease assembleDebug --no-daemon
+      - name: Text reader packaging (diagnostic)
+        run: |
+          (cd android && ./gradlew :app:dependencies --configuration debugRuntimeClasspath --no-daemon -q | grep -i -B1 -A3 "text-recognition" | head -40)
+          for f in $(find ~/.gradle/caches/modules-2 -path "*recognition*" -name "*.aar"); do
+            unzip -p "$f" classes.jar > /tmp/c.jar 2>/dev/null || continue
+            echo "== $(basename $f): $(unzip -l /tmp/c.jar | grep -c '\.class') classes; $(unzip -l /tmp/c.jar | grep -o 'com/google/mlkit/vision/text/latin/[A-Za-z]*\.class' | tr '\n' ' ')"
+          done
       # Test the app on a virtual Android phone before publishing it.
       - name: Enable the emulator's hardware acceleration
         run: |
