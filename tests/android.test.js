@@ -95,11 +95,12 @@ function report() {
     await sleep(2000);
     await drive([35.22, -100.12], [35.22, -99.80], 34);
     // Read the result before the screen wakes, so nothing can be filled in on unlock.
-    await sleep(3000);
-    const t = await trip();
+    // 18 miles were driven. Give the last readings time to arrive (up to 20 s).
+    let t = await trip();
+    for (let i = 0; i < 20 && t.mi - before < 15; i++) { await sleep(1000); t = await trip(); }
     adb('shell input keyevent KEYCODE_WAKEUP');
     adb('shell wm dismiss-keyguard');
-    ok(t.mi - before > 12 && t.st.OK > 5 && !(t.est > 0), `locked miles ${(t.mi - before).toFixed(1)}, est ${t.est}, ${JSON.stringify(t.st)}`);
+    ok(t.mi - before > 15 && t.st.OK > 9 && !(t.est > 0), `locked miles ${(t.mi - before).toFixed(1)}, est ${t.est}, ${JSON.stringify(t.st)}`);
   });
   await sleep(2000);
   await check('ending the trip saves it and removes the notification', async () => {
