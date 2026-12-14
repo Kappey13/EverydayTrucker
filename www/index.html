@@ -33,7 +33,8 @@ header{order:0;background:var(--bar);color:var(--bar-ink);padding:calc(12px + va
 .brand img{width:36px;height:36px;border-radius:9px;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .brand b{display:block;font:var(--hw) 20px/1.05 var(--head);text-transform:var(--case)}
 .brand span{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand>div{flex:1}
+.brand{min-width:0}.brand>div{flex:1;min-width:0}.brand b{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.brand b{font-size:16px}.brand img{width:30px;height:30px}header .seg button{padding:0 8px;font-size:13px}header{gap:8px;padding-left:12px;padding-right:12px}}
 .ib{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
 header .seg{background:color-mix(in srgb,var(--bar-ink) 14%,transparent)}
 header .seg button[aria-pressed=true]{background:var(--bar-ink);color:var(--bar)}
@@ -282,13 +283,16 @@ const WK0=[['Mon',412],['Tue',388],['Wed',0],['Thu',455],['Fri',501],['Sat',428]
 const SAMPLE=()=>S.sample!==false;
 const WK=()=>SAMPLE()?WK0:WK0.map(([d])=>[d,0]);
 const FIXED=()=>SAMPLE()?1050:0,REV=()=>SAMPLE()?4150:0,GALB=()=>SAMPLE()?60:0;
+const earnedWk=()=>REV()+INV.filter(i=>i.d&&i.d>=weekStart()).reduce((a,i)=>a+(+i.a||0),0);
+const nextInv=()=>'INV-'+(Math.max(1000,...INV.map(i=>+String(i.id).replace(/\D/g,'')||0))+1);
+const newCode=n=>{const w=String(n||'').toUpperCase().replace(/[^A-Z ]/g,'').split(/\s+/).filter(x=>x&&!['LLC','INC','CO','THE','AND'].includes(x));return ((w.map(x=>x[0]).join('')||'ET')+'XX').slice(0,3)+'-'+String(1000+Math.floor(Math.random()*9000))};
 const isoDay=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDay(d)};
 const tripMi=e=>e.k==='trip'&&e.st?Object.values(e.st).reduce((a,b)=>a+b,0):0;
 const DV=['Brakes and air lines','Tires and wheels','Lights and reflectors','Coupling and fifth wheel','Steering','Horn, wipers and mirrors','Fluid leaks','Emergency equipment'];
 const GOAL=4500,DET_RATE=50,DET_FREE=120;
 const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0,last:null,est:0});
-let S={co:CO0,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
+let S={co:CO0,code:'LOF-4827',goal:GOAL,setup:false,role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
 
 /* ---------- Saving on the phone ---------- */
 const KEY='rl-data-v1';
@@ -309,18 +313,18 @@ async function cloudStart(){
 let cloudSynced=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
 function saveNow(){const json=snapshot();try{localStorage.setItem(KEY,json)}catch(e){}cloudPush(json)}
-function snapshot(){return JSON.stringify({v:1,t:Date.now(),E,T,DOCS,INV,MI,D,S:{co:S.co,role:S.role,paid:S.paid,newLoad:S.newLoad,det:S.det,dvir:S.dvir,look:S.look,sample:S.sample,mode:S.mode==='owner'?'driver':S.mode,trip:S.trip}})}
+function snapshot(){return JSON.stringify({v:1,t:Date.now(),E,T,DOCS,INV,MI,D,S:{co:S.co,code:S.code,goal:S.goal,setup:S.setup,role:S.role,paid:S.paid,newLoad:S.newLoad,det:S.det,dvir:S.dvir,look:S.look,sample:S.sample,mode:S.mode==='owner'?'driver':S.mode,trip:S.trip}})}
 function put(a,b){if(Array.isArray(b))a.splice(0,a.length,...b)}
 function load(src){
  try{const d=JSON.parse(src||localStorage.getItem(KEY));if(!d)return false;localT=d.t||0;
   put(E,d.E);put(T,d.T);put(DOCS,d.DOCS);put(INV,d.INV);Object.assign(MI,d.MI||{});put(D,d.D);
-  const s=d.S||{};if(typeof s.co==='string')S.co=s.co;Object.assign(S,{role:s.role||S.role,paid:s.paid||{},newLoad:s.newLoad!==false,det:s.det||S.det,dvir:s.dvir||S.dvir,look:Number.isInteger(s.look)?s.look:S.look,mode:s.mode||'driver',sample:s.sample});
+  const s=d.S||{};if(typeof s.co==='string')S.co=s.co;if(s.code)S.code=s.code;if(+s.goal>0)S.goal=+s.goal;S.setup=!!s.setup;Object.assign(S,{role:s.role||S.role,paid:s.paid||{},newLoad:s.newLoad!==false,det:s.det||S.det,dvir:s.dvir||S.dvir,look:Number.isInteger(s.look)?s.look:S.look,mode:s.mode||'driver',sample:s.sample});
   if(s.trip)S.trip={...newTrip(),...s.trip};
   return true}catch(e){return false}
 }
 function resetData(empty){
  stopTracking();const z=JSON.parse(SEED);
- put(E,empty?[]:z.E);put(DOCS,empty?[]:z.DOCS);put(INV,empty?[]:z.INV);if(empty){for(const k in MI)MI[k]=0}else{put(T,z.T);put(D,z.D);Object.assign(MI,z.MI);S.co=CO0}
+ put(E,empty?[]:z.E);put(DOCS,empty?[]:z.DOCS);put(INV,empty?[]:z.INV);if(empty){for(const k in MI)MI[k]=0}else{put(T,z.T);put(D,z.D);Object.assign(MI,z.MI);S.co=CO0;S.code='LOF-4827';S.setup=false}
  S.paid={};S.newLoad=!empty;S.sample=!empty;S.trip=newTrip();S.det={on:false,min:0,since:null};S.dvir={done:false,def:[],day:null};S.modal=null;S.scr='home';S.tid=null;
  saveNow();
 }
@@ -350,7 +354,7 @@ function applyLook(){
 function tabs(){if(S.role==='oo')return [['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['money','Money','cash'],['trucks','My Truck','truck'],['docs','Docs','file']];return !ownerView()?[['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['pay','My Pay','cash'],['trucks','My Truck','truck'],['docs','Docs','file']]:[['home','Fleet','home'],['appr','Approvals','check'],['money','Money','cash'],['trucks','Trucks','truck'],['docs','Docs','file'],['set','Settings','gear']]}
 function header(){
  const k=L[S.look]||L[0],t=myTruck();
- const co=S.co||'Your company',sub=S.role==='cd'?`${t?t.u:'No truck'}${emp(ME())?' · Employee '+emp(ME()):''} · ${co}`:S.role==='oo'?`${t?t.u:'No truck'} · Owner-operator`:S.mode==='driver'?`${t?t.u:'No truck'}${emp('d0')?' · Employee '+emp('d0'):''}`:`${co} · Owner`;
+ const co=esc(S.co||'Your company'),sub=S.role==='cd'?`${t?t.u:'No truck'}${emp(ME())?' · Employee '+emp(ME()):''} · ${co}`:S.role==='oo'?`${t?t.u:'No truck'} · ${S.co&&S.co!==CO0?esc(S.co):'Owner-operator'}`:S.mode==='driver'?`${t?t.u:'No truck'}${emp('d0')?' · Employee '+emp('d0'):''}`:`${co} · Owner`;
  return `${k.nav==='drawer'?`<button class="ib" data-a="drawer" aria-label="Open menu">${ic('menu')}</button>`:''}
  <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Everyday Trucker</b><span>${esc(sub)}</span></div></div>
  ${S.role==='od'?`<div class="seg" role="group" aria-label="Mode"><button data-a="mode" data-v="driver" aria-pressed="${S.mode==='driver'}">Driver</button><button data-a="mode" data-v="owner" aria-pressed="${S.mode==='owner'}">Owner</button></div>`:''}
@@ -364,7 +368,7 @@ function week(){
  const miles=WK().reduce((a,b)=>a+b[1],0)+real+S.trip.mi,mi=Math.max(1,miles);
  const cost=FIXED()+mine.filter(e=>!e.date||e.date>=ws).reduce((a,e)=>a+(+e.a||0),0);
  const gal=GALB()+mine.filter(e=>!e.date||e.date>=ws).reduce((a,e)=>a+(+e.g||0),0);
- return {mi,miles,cpm:miles?cost/mi:0,ppm:miles?(REV()-cost)/mi:0,mpg:gal?miles/gal:0,t};
+ return {mi,miles,cpm:miles?cost/mi:0,ppm:miles?(earnedWk()-cost)/mi:0,mpg:gal?miles/gal:0,t};
 }
 function svcInfo(t,s){const used=t.odo-s.last,left=s.every-used;return {left,pct:Math.min(100,Math.max(0,used/s.every*100)),w:left<=(+s.al||0)}}
 function nextSvc(t){return t.svc.map(s=>({s,...svcInfo(t,s)})).sort((a,b)=>a.left-b.left)[0]}
@@ -376,12 +380,18 @@ const wkBars=()=>{const td=isoDay(),now=E.filter(e=>e.d===ME()&&e.date===td).red
 const quickActs=()=>{const acts=[['scan','scan','Scan','Receipt, invoice or BOL'],['fuel','fuel','Fuel','Log a fill-up'],['receipt','expense','Expense','Tolls, scales, meals'],['route','trip',S.trip.on?'End trip':'Start trip',S.trip.on?num(S.trip.mi)+' mi so far':(S.trip.auto?'Auto-start is on':'Manual start')]];return `<div class="acts">${acts.map(([i,a,l,s])=>`<button class="act" data-a="${a==='trip'||a==='scan'?'go':'quick'}" data-v="${a}">${ic(i)}<span class="lbl">${l}<small>${s}</small></span><span class="chev">${ic('chev')}</span></button>`).join('')}</div>`};
 const liveBar=()=>S.trip.on?`<div class="live"><span class="dot"></span>Trip running · ${S.trip.mi.toFixed(1)} mi · in ${esc(S.trip.cur||'TX')}</div>`:'';
 
+function welcome(){
+ if(!SAMPLE()||S.setup||S.role==='cd')return '';
+ return `<div class="card" style="margin-bottom:14px;border:2px solid var(--acc)"><b style="font-size:1.1em">Welcome to Everyday Trucker</b><p class="mut" style="margin-top:4px">You're looking at sample data so you can see how it works. Ready to put in your own?</p>
+ <div class="btns"><button class="btn" data-a="setup" data-v="oo">I drive my own truck</button><button class="btn" data-a="setup" data-v="od">I run a fleet</button></div>
+ <div class="btns" style="margin-top:6px"><button class="btn sm gh" data-a="setupskip">Look around first</button></div></div>`;
+}
 function home(){
- if(ownerView())return fleet();
+ if(ownerView())return welcome()+fleet();
  if(S.role==='cd')return cdHome();
  const w=week(),t=w.t,n=nextSvc(t);
- return `<section class="hero"><p style="opacity:.85">Cost per mile this week</p><div class="big">${usd(w.cpm)}</div>
- <div class="stats"><div><b>${usd(w.ppm)}</b><span>Profit per mile</span></div><div><b>${w.mpg.toFixed(1)}</b><span>MPG</span></div><div><b>${num(w.miles)}</b><span>Miles</span></div></div>
+ return `${welcome()}<section class="hero"><p style="opacity:.85">Cost per mile this week</p><div class="big">${w.miles?usd(w.cpm):'—'}</div>
+ <div class="stats"><div><b>${w.miles?usd(w.ppm):'—'}</b><span>Profit per mile</span></div><div><b>${w.mpg?w.mpg.toFixed(1):'—'}</b><span>MPG</span></div><div><b>${num(w.miles)}</b><span>Miles</span></div></div>
  ${wkBars()}</section>
  ${liveBar()}${quickActs()}
  <h2>Next service</h2>${svcCard(n,t)}
@@ -412,9 +422,10 @@ function pay(){
  <div class="card">${st.ex.length?st.ex.map(e=>entryRow(e,1)).join(''):'<p class="mut">None this week. Log tolls or lumper fees you pay yourself and they come back on your check.</p>'}</div>
  <h2>Past pay statements</h2>
  <div class="card">${st.p.h.map(([w,a])=>`<div class="row"><div class="grow"><b>${w}</b></div><div class="amt">${usd(a)}</div><span class="chip">Paid</span></div>`).join('')||'<p class="mut">No statements yet.</p>'}</div>
- <p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}. You see only your own pay.</p>`;
+ <p class="sample">${SAMPLE()?SAMPLE_NOTE0+'. ':''}You see only your own pay.</p>`;
 }
 function payroll(){
+ if(!D.some(x=>x.id!=='d0'))return '';
  return `<h2>Driver pay this week</h2>${D.filter(x=>x.id!=='d0').map(x=>x.id).map(d=>{const st=stmt(d),t=T.find(x=>x.d===d);return `<div class="card"><div class="row" style="padding:0;border:0"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">${t?esc(t.u):'No truck'} · ${num(st.mi)} mi × ${usd(st.p.r)}${st.det?' · detention '+usd(st.det):''}${st.owed?' · reimbursements '+usd(st.owed):''}</span></div><div class="amt">${usd(st.tot)}</div></div>
  ${(PDOC[d]||[]).length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;min-height:32px">${PDOC[d].length} supporting documents</summary>${PDOC[d].map(x=>`<div class="row"><span class="tile">${ic('file')}</span><div class="grow">${esc(x)}</div></div>`).join('')}</details>`:''}
  ${st.wait.length?`<p class="mut" style="margin-top:6px">${st.wait.length} expense${st.wait.length>1?'s':''} still waiting for approval</p>`:''}
@@ -424,7 +435,7 @@ function fleet(){
  const c=s=>T.filter(t=>t.st===s).length,pend=E.filter(e=>e.s==='Pending').length;
  const alerts=[];
  T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{if(!d)return;const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:`${p} expires in ${x} days`])})});
- return `<section class="hero"><p style="opacity:.85">Company code</p><div class="code">LOF-4827</div><p style="margin-top:6px;opacity:.85">Drivers join with this code and their employee number.</p>
+ return `<section class="hero"><p style="opacity:.85">Company code</p><div class="code">${esc(S.code)}</div><p style="margin-top:6px;opacity:.85">Drivers join with this code and their employee number.</p>
  <div class="btns"><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="copycode">Copy code</button><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="newcode">New code</button></div></section>
  <div class="sgrid"><div class="card"><b>${c('Assigned')+c('Temporary')}</b><span>On the road</span></div><div class="card"><b>${c('Spare')}</b><span>Spare</span></div><div class="card"><b>${c('In shop')}</b><span>In shop</span></div><div class="card"><b>${pend}</b><span>To approve</span></div></div>
  ${pend?`<button class="btn wide" style="margin-top:14px" data-a="go" data-v="appr">${ic('check')}Review ${pend} pending entries</button>`:''}
@@ -459,7 +470,7 @@ function trip(){
  return insp+`<div class="seg" role="group" aria-label="Trip start"><button data-a="auto" data-v="1" aria-pressed="${tr.auto}">Auto start</button><button data-a="auto" data-v="0" aria-pressed="${!tr.auto}">Manual start</button></div>
  <p class="mut" style="margin-top:8px">${tr.auto?'While the app is open and you are on duty, a trip starts once the truck moves and you get an Undo.':'You tap Start and End. If the truck moves with no trip open, the app asks whether to start one.'}</p>
  <div class="gauge ${tr.on?'on':''}"><div class="big">${tr.mi.toFixed(1)}</div><div class="mut">${tr.on?(tr.src==='gps'?'GPS miles':'simulated miles')+' · in '+esc(tr.cur):'miles this trip'}</div></div>
- ${tr.on?`<button class="btn wide" data-a="endtrip">${ic('stop')}End trip</button>`:`<div class="btns" style="margin-top:0"><button class="btn" data-a="starttrip">${ic('play')}Start trip (GPS)</button><button class="btn gh" data-a="move">Simulate driving</button></div>${tr.auto&&hasGPS()?'<p class="mut" style="text-align:center;margin-top:8px">Watching for movement · On duty</p>':''}`}
+ ${tr.on?`<button class="btn wide" data-a="endtrip">${ic('stop')}End trip</button>`:`<div class="btns" style="margin-top:0"><button class="btn" data-a="starttrip">${ic('play')}Start trip (GPS)</button>${SAMPLE()||inFrame?'<button class="btn gh" data-a="move">Simulate driving</button>':''}</div>${tr.auto&&hasGPS()?'<p class="mut" style="text-align:center;margin-top:8px">Watching for movement · On duty</p>':''}`}
  <h2>State</h2>
  <div class="seg" role="group" aria-label="State detection"><button data-a="stauto" data-v="1" aria-pressed="${tr.stAuto}">Detect automatically</button><button data-a="stauto" data-v="0" aria-pressed="${!tr.stAuto}">Pick myself</button></div>
  <div class="fld" style="margin-top:10px"><label for="stsel">${tr.stAuto?'Detected':'Current state'}</label><select id="stsel" aria-label="Current state" ${tr.stAuto?'disabled':''}>${STATES.map(s=>`<option ${s===tr.cur?'selected':''}>${s}</option>`).join('')}</select></div>
@@ -471,7 +482,7 @@ function trip(){
  <div class="seg" role="group" aria-label="Battery mode">${['Precise','Balanced','Saver'].map(b=>`<button data-a="bat" data-v="${b}" aria-pressed="${tr.bat===b}">${b}</button>`).join('')}</div>
  <p class="mut" style="margin-top:8px">Location logged every ${tr.bat==='Precise'?'15 seconds':tr.bat==='Balanced'?'1 minute':'5 minutes'}. Every mode stays within IFTA's 10-minute minimum. ${BG?'Keeps counting with the phone locked; a notification shows while the trip runs.':'On the website your phone pauses location while locked. When you unlock, the locked stretch is filled in as a straight line, a little under road miles. The phone app counts with the phone locked.'}</p>
  <h2>Detention timer</h2>
- <div class="card"><div class="row" style="padding:0;border:0"><span class="tile">${ic('clock')}</span><div class="grow"><b>${dt.on?'On site now':'Load 7731 · Midwest Grocers DC'}</b><span class="mut">${dt.on||dt.min?`${hm(detMin())} on site · first ${DET_FREE/60} hours free`:'Tap Arrived when you check in'}</span></div><div class="amt">${usd(Math.max(0,detMin()-DET_FREE)/60*DET_RATE)}</div></div>
+ <div class="card"><div class="row" style="padding:0;border:0"><span class="tile">${ic('clock')}</span><div class="grow"><b>${dt.on?'On site now':SAMPLE()?'Load 7731 · Midwest Grocers DC':'Next pickup or delivery'}</b><span class="mut">${dt.on||dt.min?`${hm(detMin())} on site · first ${DET_FREE/60} hours free`:'Tap Arrived when you check in'}</span></div><div class="amt">${usd(Math.max(0,detMin()-DET_FREE)/60*DET_RATE)}</div></div>
  <div class="btns">${dt.on?`<button class="btn" data-a="depart">Departed</button>`:`<button class="btn" data-a="arrive">${dt.min?'Arrived again':'Arrived'}</button>`}</div>
  <p class="mut" style="margin-top:8px">Billable at $${DET_RATE}/hour after the free time. Arrival and departure are time-stamped and added to the invoice.</p></div>`;
 }
@@ -501,17 +512,17 @@ function scan(){
 function hm(m){return Math.floor(m/60)+'h '+String(Math.floor(m%60)).padStart(2,'0')+'m'}
 function lockCard(w){return `<div class="card" style="text-align:center;margin-top:8px"><span class="tile" style="margin:0 auto 10px;width:56px;height:56px">${ic('lock')}</span><h3>Pull over to ${w==='scan'?'scan':'type'}</h3><p class="mut" style="margin:6px 0 14px">A trip is running, so typing and scanning are locked while you drive.</p><button class="btn" data-a="pass">I'm parked or a passenger</button></div>`}
 function money(){
- const w=week(),earned=REV(),left=Math.max(0,GOAL-earned),profit=REV()-(w.cpm*w.mi),owed=INV.filter(i=>i.st==='Unpaid');
- return `<section class="hero"><p style="opacity:.85">Weekly income goal</p><div class="big">${usd(earned)}</div><p style="opacity:.85;margin-top:4px">${left?usd(left)+' to go by Saturday':'Goal reached'} · goal ${usd(GOAL)}</p><div class="bar" style="height:12px;margin-top:12px;background:color-mix(in srgb,currentColor 22%,transparent)"><i style="width:${Math.min(100,earned/GOAL*100)}%;background:currentColor"></i></div>
- <div class="stats"><div><b>${usd(owed.reduce((a,i)=>a+i.a,0))}</b><span>Unpaid</span></div><div><b>${usd(Math.max(0,profit)*.25)}</b><span>Set aside for tax</span></div><div><b>${usd(profit/w.mi)}</b><span>Profit per mile</span></div></div></section>
+ const w=week(),earned=earnedWk(),GOAL=S.goal,left=Math.max(0,GOAL-earned),profit=earned-(w.cpm*w.mi),owed=INV.filter(i=>i.st==='Unpaid');
+ return `<section class="hero"><p style="opacity:.85">Weekly income goal</p><div class="big">${usd(earned)}</div><p style="opacity:.85;margin-top:4px">${left?usd(left)+' to go by Saturday':'Goal reached'} · goal ${usd(GOAL)} <button class="btn sm gh" data-a="goal" style="color:inherit;border-color:currentColor;min-height:30px;padding:0 10px;margin-left:4px">Change</button></p><div class="bar" style="height:12px;margin-top:12px;background:color-mix(in srgb,currentColor 22%,transparent)"><i style="width:${Math.min(100,earned/GOAL*100)}%;background:currentColor"></i></div>
+ <div class="stats"><div><b>${usd(owed.reduce((a,i)=>a+i.a,0))}</b><span>Unpaid</span></div><div><b>${usd(Math.max(0,profit)*.25)}</b><span>Set aside for tax</span></div><div><b>${w.miles?usd(profit/w.mi):'—'}</b><span>Profit per mile</span></div></div></section>
  ${S.newLoad?`<div class="card" style="margin-top:14px;border:2px solid var(--acc)"><b>Load 7731 delivered</b><p class="mut">Signed POD scanned · ready to invoice</p><button class="btn sm" style="margin-top:10px" data-a="newinv">${ic('receipt')}Create invoice</button></div>`:''}
  ${ownerView()?payroll():''}
- <h2>Invoices</h2>
- ${INV.map(i=>`<div class="card"><div class="row" style="padding:0;border:0"><div class="grow"><b>${esc(i.b)}</b><span class="mut">${esc(i.id)} · ${esc(i.ld)}${i.st==='Unpaid'?` · ${i.days} days out`:''}</span></div><div style="text-align:right"><div class="amt">${usd(i.a)}</div><span class="chip ${i.st==='Unpaid'?(i.days>30?'w':'p'):''}">${i.st}</span></div></div>
+ <h2>Invoices</h2><div class="btns" style="margin:0 0 10px"><button class="btn" data-a="newinv" data-v="blank">${ic('receipt')}New invoice</button></div>
+ ${INV.map(i=>`<div class="card"><div class="row" style="padding:0;border:0"><div class="grow"><b>${esc(i.b)}</b><span class="mut">${esc([i.id,i.ld].filter(Boolean).join(' · '))}${i.st==='Unpaid'?(d=>d>0?` · ${d} day${d===1?'':'s'} out`:' · sent today')(i.d?-dLeft(i.d):i.days):''}</span></div><div style="text-align:right"><div class="amt">${usd(i.a)}</div><span class="chip ${i.st==='Unpaid'?(i.days>30?'w':'p'):''}">${i.st}</span></div></div>
  ${i.st==='Unpaid'?`<div class="btns"><button class="btn sm gh" data-a="factor" data-v="${i.id}">Send to factoring</button><button class="btn sm" data-a="paid" data-v="${i.id}">Mark paid</button></div>`:''}</div>`).join('')||'<div class="card"><p class="mut">No invoices yet.</p></div>'}
  ${SAMPLE()?`<h2>Broker pay speed</h2>
  <div class="card"><div class="row"><div class="grow"><b>Prairie Logistics</b><span class="mut">Pays in 21 days on average · 6 loads</span></div><span class="chip">Good</span></div><div class="row"><div class="grow"><b>Summit Freight Brokers</b><span class="mut">Pays in 38 days on average · 3 loads</span></div><span class="chip w">Slow</span></div></div>`:''}
- <p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}. Tax set-aside is an estimate at 25% of profit.</p>`;
+ <p class="sample">${SAMPLE()?SAMPLE_NOTE0+'. ':''}Tax set-aside is an estimate at 25% of profit.</p>`;
 }
 function trucks(){
  if(!ownerView())return truck(myTruck());
@@ -574,6 +585,7 @@ function settings(){
  <p class="sample">Everyday Trucker ${VERSION}</p>`;
 }
 function coCard(){
+ if(S.role==='oo')return `<h2 style="margin-top:4px">Your business</h2><div class="card"><div class="fld"><label for="co">Business name</label><input id="co" type="text" maxlength="60" value="${esc(S.co===CO0?'':S.co||'')}"></div><div class="btns"><button class="btn sm" data-a="cosave">Save name</button><button class="btn sm gh" data-a="dedit" data-v="d0">Your name</button></div></div>`;
  if(S.role!=='od')return '';
  if(!ownerView())return `<h2 style="margin-top:4px">Company and drivers</h2><div class="card"><p class="mut">To change the company name or add, edit and remove drivers, switch to Owner mode.</p></div>`;
  return `<h2 style="margin-top:4px">Company</h2><div class="card"><div class="fld"><label for="co">Company name</label><input id="co" type="text" maxlength="60" value="${esc(S.co||'')}"></div><div class="btns"><button class="btn sm" data-a="cosave">Save name</button></div></div>
@@ -591,6 +603,20 @@ function installCard(){
 function modal(){
  const m=S.modal;if(!m)return '';
  const t=T.find(x=>x.id===S.tid)||myTruck();
+ if(m.k==='setup'){const fl=m.v==='od';
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Set up"><h3>${fl?'Set up your fleet':'Set up your truck'}</h3><p class="mut">This clears the sample data. ${fl?'Start with the truck you drive. You add your other trucks and drivers after, in Owner mode.':'You can change any of this later.'}</p>
+ <div class="fld"><label for="su_me">Your name</label><input id="su_me" type="text" maxlength="50" autocomplete="name"></div>
+ <div class="fld"><label for="su_co">${fl?'Company name':'Business name (optional)'}</label><input id="su_co" type="text" maxlength="60" autocomplete="organization"></div>
+ <h3 style="margin-top:14px">${fl?'The truck you drive':'Your truck'}</h3>
+ <div class="fld"><label for="su_u">Unit number or name</label><input id="su_u" type="text" maxlength="40" placeholder="Unit 1"></div>
+ <div class="fld"><label for="su_y">Year</label><input id="su_y" type="number" inputmode="numeric" placeholder="2019"></div>
+ <div class="fld"><label for="su_mk">Make and model</label><input id="su_mk" type="text" maxlength="60" placeholder="Kenworth W900"></div>
+ <div class="fld"><label for="su_o">Odometer (miles)</label><input id="su_o" type="number" inputmode="numeric" min="0"></div>
+ <p class="mut">Download a backup first in Settings if you want to keep anything you've entered.</p>
+ <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="setup2" data-v="${m.v}">Start using it</button></div></div>`}
+ if(m.k==='goal')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Weekly goal"><h3>Weekly income goal</h3>
+ <div class="fld"><label for="goal">Goal ($ per week)</label><input id="goal" type="number" inputmode="decimal" min="0" step="50" value="${S.goal}"></div>
+ <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="goal2">Save goal</button></div></div>`;
  if(m.k==='dedit'){const d=m.add?{n:'',e:'',r:''}:D.find(x=>x.id===m.v)||{n:'',e:'',r:''},me=m.v==='d0';
   return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${m.add?'Add a driver':'Edit driver'}"><h3>${m.add?'Add a driver':'Edit '+esc(d.n)}</h3>${me?'<p class="mut">This is you, the owner, when you drive.</p>':''}
  <div class="fld"><label for="dnm">Name</label><input id="dnm" type="text" maxlength="50" value="${esc(d.n)}"></div>
@@ -610,7 +636,7 @@ function modal(){
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="tsave" data-v="${m.add?'add':''}">${m.add?'Add truck':'Save'}</button></div>
  ${!m.add&&ownerView()?`<div class="btns"><button class="btn gh sm" data-a="tdel">Delete this truck</button></div>`:''}</div>`}
  if(m.k==='tx')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Transfer truck"><h3>Transfer ${esc(t.u)}</h3><p class="mut">Pick the new driver. Their current truck becomes a spare.</p>
- ${D.filter(d=>d.id!==t.d).map((d,i)=>`<label class="opt"><input type="radio" name="drv" value="${d.id}" ${i?'':'checked'}><span>${esc(d.n)} · ${d.e}</span></label>`).join('')}
+ ${(()=>{const ds=D.filter(d=>d.id!==t.d),has=d=>T.find(x=>x!==t&&x.d===d.id),pick=(ds.find(d=>!has(d))||ds[0]||{}).id;return ds.map(d=>`<label class="opt"><input type="radio" name="drv" value="${d.id}" ${d.id===pick?'checked':''}><span>${esc(d.n)}${d.e?' · '+esc(d.e):''}${has(d)?` <span class="mut">· now in ${esc(has(d).u)}</span>`:''}</span></label>`).join('')})()}
  <div class="fld"><label for="todo">Odometer</label><input id="todo" type="number" inputmode="numeric" value="${Math.round(t.odo)}"></div>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="tx2">Transfer</button></div></div>`;
  if(m.k==='back')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Send back"><h3>Send back to driver</h3><label class="mut" for="note">Note for the driver</label><textarea id="note" rows="3">Please rescan, the total is cut off.</textarea>
@@ -628,12 +654,13 @@ function modal(){
  if(m.k==='quick'){const fuel=m.v==='fuel';return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Quick entry"><h3>${fuel?'Log fuel':'Log expense'}</h3><p class="mut">Or tap Scan to attach the receipt.</p>
  <div class="fld"><label for="qv">${fuel?'Station':'What for'}</label><input id="qv" type="text" placeholder="${fuel?'Flying J, Salina KS':'Truck wash'}"></div>
  <div class="fld"><label for="qa">Amount ($)</label><input id="qa" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></div>
- ${fuel?'<div class="fld"><label for="qg">Gallons</label><input id="qg" type="number" inputmode="decimal" step="0.1" placeholder="0.0"></div>':''}
+ ${fuel?`<div class="fld"><label for="qg">Gallons</label><input id="qg" type="number" inputmode="decimal" step="0.1" placeholder="0.0"></div><div class="fld"><label for="qs">State (for IFTA)</label><select id="qs">${STATES.map(x=>`<option ${x===(S.trip.cur||'TX')?'selected':''}>${x}</option>`).join('')}</select></div>`:''}
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="quick2" data-v="${m.v}">Save</button></div></div>`}
  if(m.k==='sched'){const have=S.edit.map(s=>s.n);return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Edit maintenance schedule"><h3>${esc(t.u)} schedule</h3><p class="mut">Set each interval from the truck's service manual. Whichever limit comes first triggers the service.</p>
  ${S.edit.map((s,i)=>`<div class="card" style="margin-top:10px"><div class="fld"><label for="sn${i}">Service</label><input id="sn${i}" type="text" data-e="${i}" data-fld="n" value="${esc(s.n)}"></div>
  <div class="fld"><label for="se${i}">Every (miles)</label><input id="se${i}" type="number" inputmode="numeric" min="0" step="500" data-e="${i}" data-fld="every" value="${s.every}"></div>
  <div class="fld"><label for="sm${i}">Or every (months)</label><input id="sm${i}" type="number" inputmode="numeric" min="0" data-e="${i}" data-fld="mo" value="${s.mo||0}"></div>
+ <div class="fld"><label for="sl${i}">Last done at (odometer)</label><input id="sl${i}" type="number" inputmode="numeric" min="0" data-e="${i}" data-fld="last" value="${Math.round(s.last)}"></div>
  <div class="fld"><label for="sa${i}">Alert (miles before)</label><input id="sa${i}" type="number" inputmode="numeric" min="0" step="250" data-e="${i}" data-fld="al" value="${s.al}"></div>
  <button class="btn sm gh" data-a="delsvc" data-v="${i}">Remove</button></div>`).join('')}
  <h3 style="margin-top:18px">Add a service</h3>
@@ -647,8 +674,17 @@ function modal(){
  ${DV.map((x,i)=>`<div class="row"><div class="grow"><b>${x}</b></div><div class="seg" role="group" aria-label="${x}"><button data-a="dvset" data-v="${i}:ok" aria-pressed="${S.dv[i]==='ok'}">OK</button><button data-a="dvset" data-v="${i}:bad" aria-pressed="${S.dv[i]==='bad'}">Defect</button></div></div>`).join('')}
  <p class="mut" style="margin-top:8px">A defect opens a repair on the truck and alerts the owner.</p>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="dvir2">Submit</button></div></div>`;
+ if(m.k==='inv'&&m.v==='blank'){const dm=detMin(),det=Math.round(Math.max(0,dm-DET_FREE)/60*DET_RATE);
+ return `<div class="sheet" role="dialog" aria-modal="true" aria-label="New invoice"><h3>New invoice ${nextInv()}</h3><p class="mut">From ${esc(S.co||dn('d0'))}</p>
+ <div class="fld"><label for="ib">Bill to (broker or shipper)</label><input id="ib" type="text" maxlength="60"></div>
+ <div class="fld"><label for="il">Load or reference #</label><input id="il" type="text" maxlength="40"></div>
+ <div class="fld"><label for="ia">Linehaul ($)</label><input id="ia" type="number" inputmode="decimal" min="0" step="0.01"></div>
+ <div class="fld"><label for="idt">Detention ($)</label><input id="idt" type="number" inputmode="decimal" min="0" step="0.01" value="${det||''}"></div>
+ <div class="fld"><label for="ix">Lumper and other ($)</label><input id="ix" type="number" inputmode="decimal" min="0" step="0.01"></div>
+ ${det?`<p class="mut">Detention filled in from the timer: ${hm(dm)} on site.</p>`:''}
+ <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="inv3">Save invoice</button></div></div>`}
  if(m.k==='inv'){const dm=detMin(),det=Math.round(Math.max(0,dm-DET_FREE)/60*DET_RATE),lines=[['Linehaul',1850],['Detention ('+hm(dm)+' on site)',det],['Lumper (reimbursable)',120]].filter(l=>l[1]>0),tot=lines.reduce((a,l)=>a+l[1],0);
- return `<div class="sheet" role="dialog" aria-modal="true" aria-label="New invoice"><h3>Invoice INV-1044</h3><p class="mut">To Prairie Logistics · Load 7731 · Amarillo TX to Wichita KS</p>
+ return `<div class="sheet" role="dialog" aria-modal="true" aria-label="New invoice"><h3>Invoice ${nextInv()}</h3><p class="mut">To Prairie Logistics · Load 7731 · Amarillo TX to Wichita KS</p>
  <div class="card" style="margin-top:10px">${lines.map(([l,a])=>`<div class="row"><div class="grow">${l}</div><div class="amt">${usd(a)}</div></div>`).join('')}<div class="row"><div class="grow"><b>Total</b></div><div class="amt">${usd(tot)}</div></div></div>
  <p class="mut" style="margin-top:10px">Attached: rate confirmation, BOL with signed POD, lumper receipt</p>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="inv2" data-v="${tot}">Save invoice</button></div></div>`}
@@ -766,7 +802,7 @@ function iftaCsv(){
  const rows=[['Date','Unit','Driver','Type','Description','State','Miles','Gallons','Amount','Start odometer','End odometer']];
  E.forEach(e=>{const u=(T.find(t=>t.id===e.t)||{}).u||'';
   if(e.k==='trip'&&e.st)Object.entries(e.st).forEach(([s,m])=>rows.push([e.date||e.w,u,dn(e.d),'Trip',e.v,s,m.toFixed(1),'','',e.o1||'',e.o2||'']));
-  else if(e.k==='fuel')rows.push([e.date||e.w,u,dn(e.d),'Fuel',e.v,(String(e.v).match(/\b([A-Z]{2})$/)||[])[1]||'','',e.g||'',(+e.a).toFixed(2),'','']);
+  else if(e.k==='fuel')rows.push([e.date||e.w,u,dn(e.d),'Fuel',e.v,e.fs||(String(e.v).match(/\b([A-Z]{2})$/)||[])[1]||'','',e.g||'',(+e.a).toFixed(2),'','']);
  });
  return rows.map(r=>r.map(x=>{let s=String(x);if(/^[=+@\t\r]|^-[^\d]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
 }
@@ -800,7 +836,7 @@ document.addEventListener('click',ev=>{
    if(am<0||g<0){toast('Amounts and gallons can\'t be negative');return}
    const big=v==='fuel'?(am>2500||(g&&(am/g<1||am/g>10))):am>5000;
    if(big&&S.modal.check!==am){S.modal.check=am;toast(`${usd(am)}${v==='fuel'&&g?' at '+usd(am/g)+'/gal':''} looks unusual · tap Save again to confirm`);return}
-   E.push({id:Date.now(),k:v,v:desc,a:am,g,d:ME(),t:myTruck().id,w:TODAY,date:isoDay(),s:S.role==='cd'?'Pending':'Self-approved',paid:S.role==='cd'&&v!=='fuel'?'driver':undefined});S.modal=null;render();toast(S.role==='cd'?'Sent to the office for approval':v==='fuel'?'Fuel saved to '+myTruck().u:'Expense saved');return}
+   E.push({id:Date.now(),k:v,v:desc,a:am,g,fs:v==='fuel'&&$('#qs')?$('#qs').value:undefined,d:ME(),t:myTruck().id,w:TODAY,date:isoDay(),s:S.role==='cd'?'Pending':'Self-approved',paid:S.role==='cd'&&v!=='fuel'?'driver':undefined});S.modal=null;render();toast(S.role==='cd'?'Sent to the office for approval':v==='fuel'?'Fuel saved to '+myTruck().u:'Expense saved');return}
   case 'stype':S.stype=v;break;
   case 'sample':S.scan={k:v,step:'read'};render();setTimeout(()=>{if(S.scan){S.scan.step='ok';render()}},700);return;
   case 'retake':S.scan=null;break;
@@ -816,7 +852,20 @@ document.addEventListener('click',ev=>{
   case 'tst':if((v==='Assigned')&&!t.d){toast('Use Transfer to give this truck a driver');return}if(v==='Spare'||v==='Out of service')t.d=null;t.st=v;toast(`${t.u} is now ${v}`);break;
   case 'tx':if(!D.some(d=>d.id!==t.d)){toast('Add a driver first, in Settings');return}S.modal={k:'tx'};break;
   case 'tadd':S.modal={k:'tedit',add:true};break;
-  case 'cosave':{const n=$('#co').value.trim();if(!n){toast('Enter the company name');return}S.co=n;toast('Company name saved');break}
+  case 'setup':S.modal={k:'setup',v};break;
+  case 'setupskip':S.setup=true;toast('Set up any time: Settings › Clear all entries, then edit your truck');break;
+  case 'setup2':{const me=$('#su_me').value.trim(),co=$('#su_co').value.trim(),u=$('#su_u').value.trim()||'Unit 1',yr=+$('#su_y').value||'',mk=$('#su_mk').value.trim(),os=$('#su_o').value.trim(),odo=Math.round(+os);
+   if(!me){toast('Enter your name');return}
+   if(v==='od'&&!co){toast('Enter your company name');return}
+   if(os===''||!(odo>=0)){toast('Enter the odometer reading');return}
+   resetData(true);
+   put(T,[{id:'t1',u,y:yr,mk,vin:'',odo,st:'Assigned',d:'d0',svc:svcSet(odo,odo,odo),pp:PAPERS.map(p=>[p,'']),open:[],h:[['d0',TODAY,odo]]}]);
+   put(D,[{id:'d0',n:me,e:'',r:0}]);for(const k in MI)delete MI[k];MI.d0=0;
+   S.co=co;S.code=newCode(co);S.role=v;S.mode='driver';S.setup=true;S.scr='home';S.tid=null;S.modal=null;render();
+   toast(v==='od'?'All set · switch to Owner to add trucks and drivers':'All set · add paper dates under My Truck › Edit truck');return}
+  case 'goal':S.modal={k:'goal'};break;
+  case 'goal2':{const g=+$('#goal').value;if(!(g>0)){toast('Enter a goal above $0');return}S.goal=Math.round(g);S.modal=null;render();toast('Goal saved');return}
+  case 'cosave':{const n=$('#co').value.trim();if(!n&&S.role!=='oo'){toast('Enter the company name');return}if(n!==S.co&&S.role!=='oo')S.code=newCode(n);S.co=n;toast(n?'Name saved':'Name cleared');break}
   case 'dadd':S.modal={k:'dedit',add:true};break;
   case 'dedit':S.modal={k:'dedit',v};break;
   case 'dsave':{const n=$('#dnm').value.trim(),e=$('#demp').value.trim(),rs=$('#drate').value.trim(),r=+rs;
@@ -837,7 +886,7 @@ document.addEventListener('click',ev=>{
    const base=add?{pp:PAPERS.map(p=>[p,''])}:t,pp=base.pp.map(([p],i)=>[p,($('#tp'+i)||{}).value||'']);
    const f={u,y:yr?+yr:'',mk:$('#tmk').value.trim(),vin:$('#tvin').value.trim().toUpperCase(),odo,pp};
    if(add){const id='t'+Date.now().toString(36);T.push({id,...f,st:'Spare',d:null,svc:svcSet(odo,odo,odo),open:[],h:[]});S.tid=ownerView()?id:null;S.modal=null;render();toast(`${u} added`+(ownerView()?' · use Transfer to give it a driver':''));return}
-   Object.assign(t,f);t.svc.forEach(sv=>{if(sv.last>odo)sv.last=odo});S.modal=null;render();toast(`${u} saved`);return}
+   const was=t.odo;Object.assign(t,f);let rs=0;if(odo!==Math.round(was))t.svc.forEach(sv=>{if(sv.last>odo||odo-sv.last>2*sv.every){sv.last=odo;rs++}});S.modal=null;render();toast(rs?`${u} saved · maintenance restarted from ${num(odo)} mi. Set when each was last done under Edit schedule`:`${u} saved`);return}
   case 'tdel':if(T.length<2){toast('Keep at least one truck. Edit this one to match your truck.');return}S.modal={k:'confirm',title:`Delete ${t.u}?`,body:'Removes this truck, its maintenance schedule and its assignment history. Trips, fuel and documents already saved stay.',ok:'Delete truck',go:'tdel2',v:t.id};break;
   case 'tdel2':{const i=T.findIndex(x=>x.id===v);if(i<0)break;const u=T[i].u;T.splice(i,1);S.tid=null;S.modal=null;render();toast(`${u} deleted`);return}
   case 'tx2':{const nd=document.querySelector('input[name=drv]:checked').value,o=+$('#todo').value||t.odo;if(o<Math.floor(t.odo)){toast(`Odometer can't go below ${num(t.odo)}`);return}
@@ -851,15 +900,18 @@ document.addEventListener('click',ev=>{
   case 'fixed':t.open.splice(+v,1);toast('Repair closed');break;
   case 'arrive':S.det={on:true,min:S.det.min,since:Date.now()};toast('Arrival time stamped · '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));break;
   case 'depart':S.det={on:false,min:detMin(),since:null};toast(`Departed · ${hm(S.det.min)} on site`);break;
-  case 'newinv':S.modal={k:'inv'};break;
-  case 'inv2':INV.unshift({id:'INV-1044',b:'Prairie Logistics',ld:'Load 7731',a:+v,st:'Unpaid',days:0});S.newLoad=false;S.modal=null;render();toast('Invoice saved');return;
+  case 'newinv':S.modal={k:'inv',v};break;
+  case 'inv3':{const b=$('#ib').value.trim(),l=$('#il').value.trim(),a=+$('#ia').value||0,dt=+$('#idt').value||0,x=+$('#ix').value||0,tot=Math.round((a+dt+x)*100)/100;
+   if(!b){toast('Who is the invoice to?');return}if(a<0||dt<0||x<0){toast('Amounts can\'t be negative');return}if(!(tot>0)){toast('Enter the linehaul amount');return}
+   const id=nextInv();INV.unshift({id,b,ld:l,a:tot,st:'Unpaid',days:0,d:isoDay()});if(dt)S.det={on:false,min:0,since:null};S.modal=null;render();toast(`${id} saved · ${usd(tot)}`);return}
+  case 'inv2':INV.unshift({id:nextInv(),b:'Prairie Logistics',ld:'Load 7731',a:+v,st:'Unpaid',days:0,d:isoDay()});S.newLoad=false;S.modal=null;render();toast('Invoice saved');return;
   case 'paid':INV.find(i=>i.id===v).st='Paid';toast('Marked paid');break;
   case 'factor':INV.find(i=>i.id===v).st='Factored';toast('Marked as sent to factoring');break;
   case 'sched':S.edit=t.svc.map(s=>({...s}));S.modal={k:'sched'};break;
   case 'addsvc':S.edit.push({n:v,every:v==='Tire rotation'?50000:v==='DPF cleaning'?250000:100000,mo:v==='Custom service'?0:12,al:2000,last:t.odo});break;
   case 'delsvc':S.edit.splice(+v,1);break;
-  case 'savesched':{const bad=S.edit.find(s=>!String(s.n).trim()||!(+s.every>0));if(bad){toast('Each service needs a name and a mileage above 0');return}
-   t.svc=S.edit.map(s=>({n:String(s.n).trim(),every:+s.every,mo:+s.mo||0,al:+s.al||0,last:s.last}));S.edit=null;S.modal=null;render();toast(`${t.u} schedule saved`);return}
+  case 'savesched':{const bad=S.edit.find(s=>!String(s.n).trim()||!(+s.every>0));if(bad){toast('Each service needs a name and a mileage above 0');return}if(S.edit.some(s=>!(+s.last>=0)||+s.last>t.odo)){toast(`Last done can't be above the odometer (${num(t.odo)})`);return}
+   t.svc=S.edit.map(s=>({n:String(s.n).trim(),every:+s.every,mo:+s.mo||0,al:+s.al||0,last:Math.round(+s.last)}));S.edit=null;S.modal=null;render();toast(`${t.u} schedule saved`);return}
   case 'copy':S.modal={k:'copy'};break;
   case 'copy2':{const ids=[...document.querySelectorAll('input[name=cp]:checked')].map(x=>x.value);
    T.filter(x=>ids.includes(x.id)).forEach(x=>{x.svc=t.svc.map(s=>{const old=x.svc.find(o=>o.n===s.n);return {...s,last:old?old.last:x.odo}})});
@@ -871,8 +923,8 @@ document.addEventListener('click',ev=>{
   case 'reimb':{const e=E.find(x=>x.id==v);e.s='Reimbursed';toast('Marked reimbursed');break}
   case 'filt':S.f=v;break;
   case 'packet':download(`everyday-trucker-ifta-${dayKey()}.csv`,iftaCsv(),'text/csv').then(ok=>toast(ok==='shared'?'IFTA CSV ready':ok?'IFTA CSV downloaded':'Download not saved'));return;
-  case 'copycode':try{navigator.clipboard.writeText('LOF-4827').then(()=>toast('Code copied'),()=>toast('Code: LOF-4827'))}catch(e){toast('Code: LOF-4827')}return;
-  case 'newcode':toast('New code made · the old code stops working');return;
+  case 'copycode':try{navigator.clipboard.writeText(S.code).then(()=>toast('Code copied'),()=>toast('Code: '+S.code))}catch(e){toast('Code: '+S.code)}return;
+  case 'newcode':S.code=newCode(S.co);toast('New code '+S.code+' · the old code stops working');break;
   case 'backup':saveNow();download(`everyday-trucker-backup-${dayKey()}.json`,snapshot(),'application/json').then(ok=>toast(ok==='shared'?'Backup ready':ok?'Backup downloaded':'Download not saved'));return;
   case 'reset':S.modal={k:'confirm',title:v==='empty'?'Clear all entries?':'Reset sample data?',body:v==='empty'?'Removes every entry, document and invoice on this phone. Trucks and schedules stay. Download a backup first if you may need them.':'Replaces everything on this phone with the starting sample data.',ok:v==='empty'?'Clear entries':'Reset',go:'reset2',v};break;
   case 'reset2':resetData(v==='empty');render();toast(v==='empty'?'All entries cleared':'Sample data restored');return;
