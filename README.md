@@ -11,6 +11,11 @@ Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents
 | `ios/` | Xcode project (Capacitor) for the Apple App Store |
 | `assets/` | Source icon and splash images used to generate the store icons |
 
+## Tests
+```
+node tests/app.test.js      # 100 end-to-end checks in a phone-sized browser (needs Playwright)
+```
+
 ## Updating the website
 After changing anything in `www/`, publish it with:
 ```

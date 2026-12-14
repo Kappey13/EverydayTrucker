@@ -1,0 +1,141 @@
+// Everyday Trucker: 100 end-to-end checks. Run: node tests/app.test.js  (needs Playwright + Chromium)
+const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'..','www');
+const srv=http.createServer((q,r)=>{if(q.url==='/wrap'){r.writeHead(200,{'Content-Type':'text/html'});r.end('<body style="margin:0"><iframe src="/index.html" style="border:0;width:100vw;height:100vh"></iframe>');return}
+ let p=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';fs.readFile(p,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(p)]||'application/octet-stream'});r.end(b)})}).listen(8790);
+const URL='http://localhost:8790/';
+let browser,ctx,pg,errs=[];const results=[];
+const T=[];const test=(name,fn)=>T.push([name,fn]);
+const sleep=ms=>pg.waitForTimeout(ms);
+const tap=async s=>{await pg.click(s);await sleep(80)};
+const txt=s=>pg.textContent(s);
+const has=async s=>(await pg.$(s))!==null;
+const state=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('rl-data-v1')||'null'));
+const flush=()=>pg.evaluate(()=>new Promise(r=>setTimeout(r,300)));
+const ok=(c,m)=>{if(!c)throw new Error(m||'assertion failed')};
+async function fresh(opts={}){if(ctx)await ctx.close();ctx=await browser.newContext({...devices['iPhone 13'],permissions:['geolocation'],geolocation:{latitude:35.2,longitude:-101.8},acceptDownloads:true,...opts});pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await pg.goto(URL);await sleep(300)}
+const go=async v=>{await tap(`#nv [data-v=${v}]`)};
+const role=async r=>{await tap('header [data-v=set]');await tap(`[data-a=role][data-v=${r}]`)};
+const owner=async()=>{await tap('[data-a=mode][data-v=owner]');await tap('[data-a=auth2]')};
+const look=async i=>{await tap('header [data-v=set]');await tap(`[data-a=look][data-v="${i}"]`)};
+const quick=async(k,v,a,g)=>{await go('home');await tap(`[data-a=quick][data-v=${k}]`);await pg.fill('#qv',v);await pg.fill('#qa',String(a));if(g!==undefined)await pg.fill('#qg',String(g));await tap('[data-a=quick2]')};
+const toast=()=>pg.textContent('#ts');
+
+/* ---- Load and shell (1-10) ---- */
+test('page loads with title',async()=>ok((await pg.title())==='Everyday Trucker'));
+test('header shows app name',async()=>ok((await txt('header .brand b'))==='Everyday Trucker'));
+test('header logo image loads',async()=>ok(await pg.$eval('header .brand img',i=>i.complete&&i.naturalWidth>0)));
+test('manifest linked and valid',async()=>{const h=await pg.$eval('link[rel=manifest]',l=>l.href);const m=await (await pg.request.get(h)).json();ok(m.name==='Everyday Trucker'&&m.icons.length>=3)});
+test('all manifest icons load',async()=>{const m=await (await pg.request.get(URL+'manifest.webmanifest')).json();for(const i of m.icons)ok((await pg.request.get(URL+i.src)).ok(),i.src)});
+test('service worker registers',async()=>{await sleep(500);ok(await pg.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length===1)))});
+test('viewport meta covers notch',async()=>ok((await pg.$eval('meta[name=viewport]',m=>m.content)).includes('viewport-fit=cover')));
+test('six tabs in driver mode',async()=>ok((await pg.$$('#nv button')).length===6));
+test('tab bar is at the bottom',async()=>{const b=await pg.$eval('#nv',n=>n.getBoundingClientRect().bottom);ok(Math.abs(b-(await pg.evaluate(()=>innerHeight)))<2,'bottom '+b)});
+test('no horizontal overflow on home',async()=>ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)));
+
+/* ---- Navigation (11-20) ---- */
+for(const v of ['trip','scan','pay','trucks','docs','home'])test(`tab ${v} opens`,async()=>{await go(v);ok(await pg.$eval(`#nv [data-v=${v}]`,b=>b.getAttribute('aria-current'))==='true')});
+test('settings opens from gear',async()=>{await tap('header [data-v=set]');ok((await txt('#mn')).includes('Choose a look'))});
+test('Escape closes a sheet',async()=>{await tap('[data-a=quick][data-v=fuel]');await pg.keyboard.press('Escape');await sleep(80);ok(!(await has('#md.open')))});
+test('tapping backdrop closes a sheet',async()=>{await tap('[data-a=quick][data-v=fuel]');await pg.mouse.click(10,10);await sleep(80);ok(!(await has('#md.open')))});
+test('screen change scrolls to top',async()=>{await pg.evaluate(()=>scrollTo(0,600));await go('docs');ok(await pg.evaluate(()=>scrollY)===0)});
+
+/* ---- Looks (21-30) ---- */
+for(const i of [0,1,2,3])test(`look ${i} applies and keeps bottom tabs`,async()=>{await look(i);ok((await pg.$eval('#app',a=>a.className)).startsWith('nav-bottom'));for(const v of ['trip','home']){await go(v);ok(await pg.$eval(`#nv [data-v=${v}]`,b=>b.getAttribute('aria-current'))==='true')}});
+test('look survives reload',async()=>{await look(2);await flush();await pg.reload();await sleep(300);ok((await pg.$eval('#app',a=>a.className)).includes('home-list'))});
+test('dark looks set dark color scheme',async()=>{await look(3);ok(await pg.evaluate(()=>document.documentElement.style.colorScheme)==='dark')});
+test('theme-color follows look',async()=>{await look(2);ok((await pg.$eval('meta[name=theme-color]',m=>m.content))==='#000000')});
+test('every look keeps text readable (ink vs bg contrast >= 4.5)',async()=>{const bad=await pg.evaluate(()=>{const L=[['#10231a','#eef2ef'],['#15181c','#e6e9ed'],['#f5f5f5','#000000'],['#e9edf1','#1d1f22'],['#56665d','#eef2ef'],['#5c6470','#e6e9ed'],['#a8a8a8','#141414'],['#9aa3ad','#272a2e']];const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};return L.filter(([a,b])=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)<4.5})});ok(!bad.length,JSON.stringify(bad))});
+test('no overflow in Night Cab large text',async()=>{await look(2);for(const v of ['home','trip','pay','trucks','docs']){await go(v);ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),v)}});
+test('header fits in every look',async()=>{for(const i of [0,1,2,3]){await look(i);ok(await pg.$eval('header',h=>h.scrollWidth<=h.clientWidth+1),'look '+i)}});
+
+/* ---- Fuel and expenses (31-42) ---- */
+test('fuel entry saves',async()=>{await quick('fuel','Flying J, Salina KS',498.2,127.4);ok((await toast()).includes('Fuel saved'));ok((await txt('#mn')).includes('Flying J, Salina KS'))});
+test('fuel entry stored with gallons',async()=>{await quick('fuel','Pilot, Tulsa OK',300,80);await flush();const s=await state();ok(s.E.some(e=>e.v==='Pilot, Tulsa OK'&&e.g===80))});
+test('expense entry saves',async()=>{await quick('expense','Truck wash',65);ok((await toast()).includes('Expense saved'))});
+test('empty entry is refused',async()=>{await go('home');await tap('[data-a=quick][data-v=expense]');await tap('[data-a=quick2]');ok(await has('#md.open'));ok((await toast()).includes('amount'))});
+test('negative amount is refused',async()=>{await quick('expense','Refund?',-50);ok(await has('#md.open'),'negative accepted')});
+test('negative gallons refused',async()=>{await quick('fuel','Odd pump',100,-5);ok(await has('#md.open'),'negative gallons accepted')});
+test('huge typo amount asks to confirm',async()=>{await quick('fuel','Fat finger',55471,140);ok(await has('#md.open'),'$55,471 fuel saved without a check')});
+test('entry text is escaped (no HTML injection)',async()=>{await quick('expense','<img src=x onerror=window.__x=1>',5);await sleep(100);ok(!(await pg.evaluate(()=>window.__x)))});
+test('entries survive reload',async()=>{await quick('expense','Scale ticket',14);await flush();await pg.reload();await sleep(300);ok((await txt('#mn')).includes('Scale ticket'))});
+test('cost per mile changes after fuel',async()=>{const a=await txt('.hero .big');await quick('fuel','Loves',1000,250);ok((await txt('.hero .big'))!==a)});
+test('entries carry a full date with year',async()=>{await quick('expense','Parking',20);await flush();const s=await state();const e=s.E.find(x=>x.v==='Parking');ok(e.date&&/^\d{4}-\d{2}-\d{2}$/.test(e.date),'no ISO date: '+JSON.stringify(e))});
+test('company driver expense goes to approval',async()=>{await role('cd');await quick('expense','Lumper',120);ok((await toast()).includes('approval'));await flush();const s=await state();ok(s.E.find(e=>e.v==='Lumper').s==='Pending')});
+
+/* ---- Trips (43-56) ---- */
+test('pre-trip inspection prompt shows',async()=>{await go('trip');ok((await txt('#mn')).includes('Pre-trip inspection not done'))});
+test('inspection with no defects',async()=>{await go('trip');await tap('[data-a=dvir]');await tap('[data-a=dvir2]');ok((await toast()).includes('Inspection saved'))});
+test('inspection defect opens repair',async()=>{await go('trip');await tap('[data-a=dvir]');await tap('[data-a=dvset][data-v="0:bad"]');await tap('[data-a=dvir2]');await go('trucks');ok((await txt('#mn')).includes('Open repairs'))});
+test('GPS trip counts miles',async()=>{await go('trip');await tap('[data-a=auto][data-v="0"]');await tap('[data-a=starttrip]');await tap('[data-a=start2]');for(let i=1;i<=3;i++){await ctx.setGeolocation({latitude:35.2+i*.01,longitude:-101.8});await sleep(250)}ok(parseFloat(await txt('.gauge .big'))>1.5)});
+test('GPS ignores jitter',async()=>{await go('trip');await tap('[data-a=auto][data-v="0"]');await tap('[data-a=starttrip]');await tap('[data-a=start2]');for(let i=1;i<=5;i++){await ctx.setGeolocation({latitude:35.2+(i%2)*.0001,longitude:-101.8});await sleep(150)}ok(parseFloat(await txt('.gauge .big'))<0.1)});
+test('miles go to the chosen state',async()=>{await go('trip');await tap('[data-a=auto][data-v="0"]');await tap('[data-a=starttrip]');await pg.selectOption('#sst','NM');await tap('[data-a=start2]');for(let i=1;i<=2;i++){await ctx.setGeolocation({latitude:35.2+i*.01,longitude:-101.8});await sleep(250)}ok((await txt('#mn')).includes('NM'))});
+test('ending trip saves entry by state',async()=>{await go('trip');await tap('[data-a=move]');await sleep(2200);await tap('[data-a=endtrip]');await tap('[data-a=end2]');ok((await toast()).includes('Trip saved'));await flush();const s=await state();ok(s.E.some(e=>e.k==='trip'))});
+test('end odometer below start is refused',async()=>{await go('trip');await tap('[data-a=move]');await sleep(1200);await tap('[data-a=endtrip]');await pg.fill('#eodo','1000');await tap('[data-a=end2]');ok(await has('#md.open'),'accepted an end odometer below the start')});
+test('trip undo removes it',async()=>{await go('trip');await tap('[data-a=move]');await sleep(300);await tap('#ts [data-a=undo]');ok(!(await has('[data-a=endtrip]')))});
+test('running trip survives reload',async()=>{await go('trip');await tap('[data-a=move]');await sleep(1200);await flush();await pg.reload();await sleep(1300);await go('trip');ok(await has('[data-a=endtrip]'));ok(parseFloat(await txt('.gauge .big'))>0)});
+test('scan locked while driving',async()=>{await go('trip');await tap('[data-a=move]');await go('scan');ok((await txt('#mn')).includes('Pull over'))});
+test('quick entry locked while driving',async()=>{await go('trip');await tap('[data-a=move]');await go('home');await tap('[data-a=quick][data-v=fuel]');ok((await txt('#md')).includes('Pull over'))});
+test('parked override unlocks scan',async()=>{await go('trip');await tap('[data-a=move]');await go('scan');await tap('[data-a=pass]');ok((await txt('#mn')).includes('Scan a document'))});
+test('switching role mid-trip asks, then saves the trip',async()=>{await go('trip');await tap('[data-a=move]');await sleep(1500);await role('oo');ok(await has('#md.open'),'no question asked');await tap('[data-a=role2]');await flush();const s=await state();ok(!s.S.trip.on&&s.E.some(e=>e.k==='trip'),'trip not saved');ok(s.S.role==='oo')});
+
+/* ---- Detention (57-60) ---- */
+test('detention arrive stamps time',async()=>{await go('trip');await tap('[data-a=arrive]');ok((await toast()).includes('Arrival'))});
+test('detention survives reload',async()=>{await go('trip');await tap('[data-a=arrive]');await flush();await pg.reload();await sleep(300);await go('trip');ok(await has('[data-a=depart]'))});
+test('detention bills after free time',async()=>{await go('trip');await tap('[data-a=arrive]');await flush();const d=await state();d.S.det={on:true,min:0,since:Date.now()-3*36e5};await ctx.addInitScript(j=>{if(!sessionStorage.getItem('seeded')){localStorage.setItem('rl-data-v1',j);sessionStorage.setItem('seeded','1')}},JSON.stringify(d));const p2=await ctx.newPage();await p2.goto(URL);await p2.waitForTimeout(300);await p2.click('#nv [data-v=trip]');const t=await p2.textContent('#mn');ok(t.includes('3h 00m')&&t.includes('$50.00'),'detention after 3h should bill $50; saw: '+t.slice(t.indexOf('Detention'),t.indexOf('Detention')+160).replace(/\s+/g,' '))});
+test('depart records time on site',async()=>{await go('trip');await tap('[data-a=arrive]');await tap('[data-a=depart]');ok((await toast()).includes('Departed'))});
+
+/* ---- Scan (61-68) ---- */
+test('sample fuel receipt fills form',async()=>{await go('scan');await tap('[data-a=sample][data-v=fuel]');await sleep(900);ok(await pg.inputValue('#f0')!=='')});
+test('scan save files document',async()=>{await go('scan');await tap('[data-a=sample][data-v=toll]');await sleep(900);await tap('[data-a=savescan]');await go('docs');ok((await txt('#dl')).includes('Kansas Turnpike'))});
+test('repair scan resets services',async()=>{await go('scan');await tap('[data-a=sample][data-v=repair]');await sleep(900);await tap('[data-a=savescan]');await go('trucks');ok((await txt('#mn')).includes('25,000 mi left'))});
+test('BOL scan does not create expense',async()=>{const b=(await state())?.E?.length;await go('scan');await tap('[data-a=sample][data-v=bol]');await sleep(900);await tap('[data-a=savescan]');await flush();ok((await state()).E.length===(b||8))});
+test('photo upload shows preview',async()=>{await go('scan');const f=await pg.$('#file');await f.setInputFiles(path.join(root,'icons','icon-192.png'));await sleep(500);ok(await has('img.shot'))});
+test('photo form starts empty (placeholders)',async()=>{await go('scan');await (await pg.$('#file')).setInputFiles(path.join(root,'icons','icon-192.png'));await sleep(500);ok(await pg.inputValue('#f0')==='')});
+test('scan with empty first field refused',async()=>{await go('scan');await (await pg.$('#file')).setInputFiles(path.join(root,'icons','icon-192.png'));await sleep(500);await tap('[data-a=savescan]');ok(await has('[data-a=savescan]'))});
+test('retake clears scan',async()=>{await go('scan');await tap('[data-a=sample][data-v=fuel]');await sleep(900);await tap('[data-a=retake]');ok(await has('#file'))});
+
+/* ---- Documents (69-73) ---- */
+test('docs search filters',async()=>{await go('docs');await pg.fill('#q','medical');ok((await pg.$$('#dl .row')).length>=1&&!(await txt('#dl')).includes('Pilot'))});
+test('docs no-match message',async()=>{await go('docs');await pg.fill('#q','zzzz');ok((await txt('#dl')).includes('No documents'))});
+test('docs category filter',async()=>{await go('docs');await tap('[data-a=filt][data-v=Fuel]');ok(!(await txt('#dl')).includes('Medical'))});
+test('company driver sees only own docs',async()=>{await role('cd');await go('docs');ok(!(await txt('#dl')).includes("Love's"))});
+test('IFTA CSV downloads with header and is formula-safe',async()=>{await quick('fuel','=HYPERLINK("x") stop, Joplin MO',100,25);await go('docs');const [d]=await Promise.all([pg.waitForEvent('download'),pg.click('[data-a=packet]')]);const c=fs.readFileSync(await d.path(),'utf8');ok(c.startsWith('Date,Unit'));ok(!/(^|,)"?=/m.test(c),'CSV has a cell starting with = (spreadsheet formula injection)')});
+
+/* ---- Trucks and maintenance (74-84) ---- */
+test('my truck shows VIN',async()=>{await go('trucks');ok((await txt('#mn')).includes('VIN'))});
+test('log service resets interval',async()=>{await go('trucks');await tap('[data-a=logsvc][data-v="0"]');ok((await toast()).includes('logged'))});
+test('owner-operator can edit schedule',async()=>{await role('oo');await go('trucks');ok(await has('[data-a=sched]'))});
+test('company driver cannot edit schedule',async()=>{await role('cd');await go('trucks');ok(!(await has('[data-a=sched]')))});
+test('schedule add and save',async()=>{await role('oo');await go('trucks');await tap('[data-a=sched]');await tap('[data-a=addsvc][data-v="Tire rotation"]');await tap('[data-a=savesched]');ok((await txt('#mn')).includes('Tire rotation'))});
+test('schedule rejects zero miles',async()=>{await role('oo');await go('trucks');await tap('[data-a=sched]');await pg.fill('#se0','0');await tap('[data-a=savesched]');ok(await has('#md.open'))});
+test('owner sees fleet list',async()=>{await owner();await go('trucks');ok((await pg.$$('[data-a=truck]')).length===5)});
+test('transfer truck to driver',async()=>{await owner();await go('trucks');await tap('[data-a=truck][data-v=t4]');await tap('[data-a=tx]');await tap('[data-a=tx2]');ok((await toast()).includes('transferred'))});
+test('transfer refuses odometer going backwards',async()=>{await owner();await go('trucks');await tap('[data-a=truck][data-v=t1]');await tap('[data-a=tx]');await pg.fill('#todo','100');await tap('[data-a=tx2]');ok(await has('#md.open'),'odometer rolled back from 412,880 to 100')});
+test('spare truck cannot be "Assigned" with no driver',async()=>{await owner();await go('trucks');await tap('[data-a=truck][data-v=t4]');await tap('[data-a=tst][data-v=Assigned]');await flush();const s=await state();const t=s.T.find(x=>x.id==='t4');ok(!(t.st==='Assigned'&&!t.d),'Unit 104 Assigned to nobody')});
+test('move driver to spare when in shop',async()=>{await owner();await go('trucks');await tap('[data-a=truck][data-v=t5]');await tap('[data-a=mv]');ok((await toast()).includes('moved to'))});
+
+/* ---- Owner, approvals, money (85-94) ---- */
+test('owner mode asks to confirm',async()=>{await tap('[data-a=mode][data-v=owner]');ok((await txt('#md')).includes('Owner mode'))});
+test('owner mode not restored after reload',async()=>{await owner();await flush();await pg.reload();await sleep(300);ok(await pg.$eval('[data-a=mode][data-v=driver]',b=>b.getAttribute('aria-pressed'))==='true')});
+test('approve pending entry',async()=>{await owner();await go('appr');const n=(await pg.$$('[data-a=ok]')).length;await tap('[data-a=ok]');ok((await pg.$$('[data-a=ok]')).length===n-1)});
+test('send back keeps note visible to driver',async()=>{await owner();await go('appr');await tap('[data-a=back]');await pg.fill('#note','Total is cut off');await tap('[data-a=back2]');await tap('[data-a=mode][data-v=driver]');await role('cd');await go('home');ok((await txt('#mn')).includes('Total is cut off'),'driver never sees why it was sent back')});
+test('approve and pay driver',async()=>{await owner();await go('money');await tap('[data-a=paydrv][data-v=d1]');ok((await toast()).includes('approved'))});
+test('create invoice',async()=>{await go('money').catch(()=>{});await role('oo');await go('money');await tap('[data-a=newinv]');await tap('[data-a=inv2]');ok((await txt('#mn')).includes('INV-1044'))});
+test('invoice numbers stay unique',async()=>{await role('oo');await go('money');await tap('[data-a=newinv]');await tap('[data-a=inv2]');await flush();const s=await state();const ids=s.INV.map(i=>i.id);ok(new Set(ids).size===ids.length)});
+test('mark invoice paid',async()=>{await role('oo');await go('money');await tap('[data-a=paid]');ok((await toast()).includes('paid'))});
+test('company code copy does not open wrong sheet',async()=>{await owner();await tap('[data-a=copycode]');ok(!(await has('#md.open')))});
+test('company driver pay statement shows math',async()=>{await role('cd');await go('pay');ok((await txt('#mn')).includes('per mile'))});
+
+/* ---- Data management (95-100) ---- */
+test('backup downloads valid JSON',async()=>{await tap('header [data-v=set]');const [d]=await Promise.all([pg.waitForEvent('download'),pg.click('[data-a=backup]')]);const j=JSON.parse(fs.readFileSync(await d.path(),'utf8'));ok(Array.isArray(j.E))});
+test('restore rejects junk file',async()=>{await tap('header [data-v=set]');fs.writeFileSync('/tmp/junk.json','{"hello":1}');await (await pg.$('#restore')).setInputFiles('/tmp/junk.json');await sleep(300);ok((await toast()).includes('not'))});
+test('backup restore round-trip',async()=>{await quick('expense','Roundtrip marker',9);await tap('header [data-v=set]');const [d]=await Promise.all([pg.waitForEvent('download'),pg.click('[data-a=backup]')]);const p=await d.path();await tap('[data-a=reset][data-v=empty]');await tap('[data-a=reset2]');await tap('header [data-v=set]');await (await pg.$('#restore')).setInputFiles({name:'b.json',mimeType:'application/json',buffer:fs.readFileSync(p)});await sleep(300);await go('home');ok((await txt('#mn')).includes('Roundtrip marker'))});
+test('clear all leaves no sample numbers on home',async()=>{await tap('header [data-v=set]');await tap('[data-a=reset][data-v=empty]');await tap('[data-a=reset2]');await go('home');const t=await txt('#mn');ok(!t.includes('2,184'),'still shows 2,184 sample miles after clearing');ok(!/\$[1-9]\d{2,},?\d*\.\d\d/.test(await txt('.hero .big')),'cost per mile '+(await txt('.hero .big')))});
+test('reset sample data restores entries',async()=>{await tap('header [data-v=set]');await tap('[data-a=reset][data-v=sample]');await tap('[data-a=reset2]');await go('home');ok((await txt('#mn')).includes('Panhandle'))});
+test('works inside a frame (Claude page) with top tabs',async()=>{await pg.goto(URL+'wrap');await sleep(500);const f=pg.frames()[1];ok((await f.$eval('#app',a=>a.className)).startsWith('nav-top'));await f.click('#nv [data-v=trip]');ok(await f.$eval('#nv [data-v=trip]',b=>b.getAttribute('aria-current'))==='true')});
+
+(async()=>{browser=await chromium.launch();let n=0,fail=0;
+ for(const [name,fn] of T){n++;if(process.env.ONLY&&!name.includes(process.env.ONLY))continue;errs=[];try{await fresh();await fn();if(errs.length)throw new Error('page error: '+errs[0]);results.push([n,'PASS',name])}catch(e){fail++;results.push([n,'FAIL',name,e.message.split('\n')[0].slice(0,160)])}}
+ for(const r of results)console.log(String(r[0]).padStart(3),r[1],r[2],r[3]?'— '+r[3]:'');
+ console.log(`\n${n-fail}/${n} passed`);await browser.close();srv.close();process.exit(fail?1:0)})();
