@@ -194,7 +194,7 @@ const fmtDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const TODAY=fmtDay(today);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const dLeft=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((new Date(y,m-1,d)-new Date(today.getFullYear(),today.getMonth(),today.getDate()))/864e5)};
-const STATES='AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+const STATES='AL AZ AR CA CO CT DC DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const SAMPLE_NOTE0='Includes sample data · reset or clear it in Settings';
 
@@ -256,7 +256,7 @@ const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate(
 const tripMi=e=>e.k==='trip'&&e.st?Object.values(e.st).reduce((a,b)=>a+b,0):0;
 const DV=['Brakes and air lines','Tires and wheels','Lights and reflectors','Coupling and fifth wheel','Steering','Horn, wipers and mirrors','Fluid leaks','Emergency equipment'];
 const GOAL=4500,DET_RATE=50,DET_FREE=120;
-const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',bat:'Balanced',start:null});
+const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0});
 let S={role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
 
 /* ---------- Saving on the phone ---------- */
@@ -413,8 +413,10 @@ function trip(){
  <p class="mut" style="margin-top:8px">${tr.auto?'While the app is open and you are on duty, a trip starts once the truck moves and you get an Undo.':'You tap Start and End. If the truck moves with no trip open, the app asks whether to start one.'}</p>
  <div class="gauge ${tr.on?'on':''}"><div class="big">${tr.mi.toFixed(1)}</div><div class="mut">${tr.on?(tr.src==='gps'?'GPS miles':'simulated miles')+' · in '+esc(tr.cur):'miles this trip'}</div></div>
  ${tr.on?`<button class="btn wide" data-a="endtrip">${ic('stop')}End trip</button>`:`<div class="btns" style="margin-top:0"><button class="btn" data-a="starttrip">${ic('play')}Start trip (GPS)</button><button class="btn gh" data-a="move">Simulate driving</button></div>${tr.auto&&hasGPS()?'<p class="mut" style="text-align:center;margin-top:8px">Watching for movement · On duty</p>':''}`}
- <div class="fld" style="margin-top:14px"><label for="stsel">Current state</label><select id="stsel" aria-label="Current state">${STATES.map(s=>`<option ${s===tr.cur?'selected':''}>${s}</option>`).join('')}</select></div>
- <p class="mut">${inFrame?'Live GPS needs the installed app. Here, use Simulate driving or log miles from your odometer.':'GPS miles count toward the state picked here. Change it when you cross a line.'}</p>
+ <h2>State</h2>
+ <div class="seg" role="group" aria-label="State detection"><button data-a="stauto" data-v="1" aria-pressed="${tr.stAuto}">Detect automatically</button><button data-a="stauto" data-v="0" aria-pressed="${!tr.stAuto}">Pick myself</button></div>
+ <div class="fld" style="margin-top:10px"><label for="stsel">${tr.stAuto?'Detected':'Current state'}</label><select id="stsel" aria-label="Current state" ${tr.stAuto?'disabled':''}>${STATES.map(s=>`<option ${s===tr.cur?'selected':''}>${s}</option>`).join('')}</select></div>
+ <p class="mut">${tr.stAuto?(inFrame?'Live GPS needs the installed app. Simulate driving shows detection on a route from Amarillo to Wichita.':'Miles are split at each state line from GPS, with no signal needed. Outside the lower 48 they go to the last state.'):'Miles count toward the state picked here. Change it when you cross a line.'}</p>
  <h2>Miles by state</h2>
  <div class="card">${entries.length?entries.map(([s,m])=>`<div class="sbar"><b>${esc(s)}</b><div class="bar"><i style="width:${m/tot*100}%"></i></div><span style="text-align:right">${m.toFixed(1)} mi</span></div>`).join(''):'<p class="mut">No miles on this trip yet.</p>'}
  <p class="mut" style="margin-top:8px">Start odometer: ${tr.start?num(tr.start):'entered when the trip starts'}</p></div>
@@ -545,7 +547,7 @@ function modal(){
  <div class="btns"><button class="btn gh" data-a="close">Not now</button><button class="btn" data-a="${m.sim?'startsim':'starttrip'}">Start trip</button></div></div>`;
  if(m.k==='start')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Start trip"><h3>Start trip · ${esc(myTruck().u)}</h3><p class="mut">IFTA trip records need the starting odometer.</p>
  <div class="fld"><label for="sodo">Odometer</label><input id="sodo" type="number" inputmode="numeric" value="${Math.round(myTruck().odo)}"></div>
- <div class="fld"><label for="sst">State now</label><select id="sst">${STATES.map(s=>`<option ${s===S.trip.cur?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="fld"><label for="sst">${S.trip.stAuto?'State (auto)':'State now'}</label><select id="sst">${STATES.map(s=>`<option ${s===S.trip.cur?'selected':''}>${s}</option>`).join('')}</select></div>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="start2">${ic('play')}Start</button></div></div>`;
  if(m.k==='quick'&&S.trip.on&&!S.pass)return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Driving lock">${lockCard('quick')}<div class="btns"><button class="btn gh" data-a="close">Close</button></div></div>`;
  if(m.k==='quick'){const fuel=m.v==='fuel';return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Quick entry"><h3>${fuel?'Log fuel':'Log expense'}</h3><p class="mut">Or tap Scan to attach the receipt.</p>
@@ -603,25 +605,41 @@ function toast(msg,undo){const t=$('#ts');t.innerHTML=`<span>${esc(msg)}</span>$
 /* ---------- Trip tracking: real GPS, or simulated for trying it out ---------- */
 let timer=null,watch=null,lastPos=null,wake=null;
 function hav(a,b){const R=3958.8,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude);const h=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function addMiles(d){const tr=S.trip;tr.mi+=d;tr.st[tr.cur]=(tr.st[tr.cur]||0)+d;myTruck().odo+=d;soft()}
+/* ---------- State detection: offline state outlines (US Census via us-atlas), point-in-polygon ---------- */
+let GEO=null,geoP=null;
+function loadGeo(){return geoP||(geoP=fetch('states.json').then(r=>r.ok?r.json():null).then(j=>{GEO=j&&j.s;return GEO}).catch(()=>{geoP=null;return null}))}
+function inRing(r,x,y){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function stateAt(lat,lon){if(!GEO)return null;for(const k in GEO){const g=GEO[k],b=g.b;if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;let c=false;for(const r of g.r)if(inRing(r,lon,lat))c=!c;if(c)return k}return null}
+// Miles for a stretch of road go to the state at its midpoint; the "current state" only changes after two readings agree.
+function segState(a,b){const tr=S.trip;if(!tr.stAuto)return tr.cur;return stateAt((a.latitude+b.latitude)/2,(a.longitude+b.longitude)/2)||tr.cur}
+function noteState(c){const tr=S.trip;if(!tr.stAuto)return;const s=stateAt(c.latitude,c.longitude);if(!s||s===tr.cur){tr.pend=null;return}
+ if(!tr.mi){tr.cur=s;tr.pend=null;return}
+ if(tr.pend===s){tr.cur=s;tr.pend=null;toast('Entered '+s+' · miles now count for '+s)}else tr.pend=s}
+function addMiles(d,st){const tr=S.trip,k=st||tr.cur;tr.mi+=d;tr.st[k]=(tr.st[k]||0)+d;myTruck().odo+=d;soft()}
+// Simulated drive along I-40 and I-35: Amarillo TX → Oklahoma City OK → Wichita KS
+const SIM=[[35.222,-101.831],[35.214,-100.249],[35.229,-99.881],[35.411,-99.404],[35.468,-97.516],[36.287,-97.288],[37.002,-97.331],[37.687,-97.330]].map(([a,b])=>({latitude:a,longitude:b}));
+function simAt(m){let left=m;for(let i=1;i<SIM.length;i++){const a=SIM[i-1],b=SIM[i],L=hav(a,b);if(left<=L){const t=left/L;return {latitude:a.latitude+(b.latitude-a.latitude)*t,longitude:a.longitude+(b.longitude-a.longitude)*t}}left-=L}return SIM[SIM.length-1]}
 function stopTracking(){clearInterval(timer);timer=null;if(watch!==null&&hasGPS())navigator.geolocation.clearWatch(watch);watch=null;lastPos=null;try{wake&&wake.release()}catch(e){}wake=null}
 function track(){
  stopTracking();const tr=S.trip;
  if(tr.src==='sim'){
-  timer=setInterval(()=>{if(!S.trip.on)return;const t=S.trip;t.cur=t.mi<22?'TX':t.mi<48?'OK':'KS';addMiles(1.3)},1000);return;
+  loadGeo().then(()=>{if(S.trip.on&&S.trip.src==='sim'&&!S.trip.mi)noteState(simAt(S.trip.simD||0))});
+  timer=setInterval(()=>{const t=S.trip;if(!t.on)return;const a=simAt(t.simD||0);t.simD=(t.simD||0)+3;const b=simAt(t.simD);const d=hav(a,b);if(!d){toast('Simulated route finished · end the trip');clearInterval(timer);return}noteState(b);addMiles(d,segState(a,b))},1000);return;
  }
  if(!hasGPS()){toast('This phone has no GPS access');return}
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
  const age={Precise:15e3,Balanced:6e4,Saver:3e5}[tr.bat]||6e4;
+ loadGeo();
  watch=navigator.geolocation.watchPosition(p=>{
   const c=p.coords;if(c.accuracy>150)return;
-  if(lastPos){const d=hav(lastPos,c);if(d<0.02)return;/* ignore jitter */if(d>(Date.now()-lastPos.t)/36e5*110+1){lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};return}/* ignore impossible jumps */addMiles(d)}
+  if(lastPos){const d=hav(lastPos,c);if(d<0.02)return;/* ignore jitter */if(d>(Date.now()-lastPos.t)/36e5*110+1){lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};return}/* ignore impossible jumps */noteState(c);addMiles(d,segState(lastPos,c))}
+  else noteState(c);
   lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};
  },err=>{if(err.code===1)toast('Location is off · allow location for Everyday Trucker');else if(!lastPos)toast('Waiting for GPS signal')},{enableHighAccuracy:tr.bat!=='Saver',maximumAge:Math.min(age,6e4),timeout:12e4});
 }
 function startTrip(src,auto,odo,st){
  const t=myTruck(),tr=S.trip;
- tr.on=true;tr.src=src;tr.mi=0;tr.st={};tr.start=odo||Math.round(t.odo);if(odo)t.odo=odo;if(st)tr.cur=st;if(src==='sim')tr.cur='TX';
+ tr.on=true;tr.src=src;tr.mi=0;tr.st={};tr.start=odo||Math.round(t.odo);if(odo)t.odo=odo;if(st)tr.cur=st;tr.pend=null;if(src==='sim'){tr.cur='TX';tr.simD=0}
  S.modal=null;track();render();toast(auto?'Trip started automatically':'Trip started',auto);
 }
 function stopTrip(saveIt){
@@ -667,6 +685,7 @@ document.addEventListener('click',ev=>{
   case 'paydrv':{S.paid[v]=true;E.filter(e=>e.d===v&&e.paid==='driver'&&e.s==='Approved').forEach(e=>e.s='Reimbursed');toast(`${dn(v)}'s pay approved`);break}
   case 'look':S.look=+v;try{localStorage.setItem('rl-look',JSON.stringify(L[+v].n))}catch(e){};toast(`Look ${+v+1}: ${L[+v].n}`);break;
   case 'auto':S.trip.auto=v==='1';autoStart();break;
+  case 'stauto':S.trip.stAuto=v==='1';S.trip.pend=null;if(S.trip.stAuto){loadGeo();if(lastPos)noteState(lastPos);else if(S.trip.src==='sim'&&S.trip.on)S.trip.cur=stateAt(simAt(S.trip.simD).latitude,simAt(S.trip.simD).longitude)||S.trip.cur}toast(S.trip.stAuto?'State detected from GPS':'Pick the state yourself');break;
   case 'bat':S.trip.bat=v;if(S.trip.on&&S.trip.src==='gps')track();break;
   case 'starttrip':if(!hasGPS()){toast(inFrame?'GPS needs the installed app · Simulate driving works here':'This phone has no GPS access · try Simulate driving');return}S.modal={k:'start'};break;
   case 'start2':startTrip('gps',false,+$('#sodo').value||0,$('#sst').value);return;
@@ -740,7 +759,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='q'){S.q=el.value;$('#dl').innerHTML=docList()}if(el.dataset.fld&&S.edit){S.edit[+el.dataset.e][el.dataset.fld]=el.value}});
 document.addEventListener('change',ev=>{
  const el=ev.target;
- if(el.id==='stsel'){S.trip.cur=el.value;el.blur();render();return}
+ if(el.id==='stsel'){S.trip.cur=el.value;S.trip.stAuto=false;el.blur();render();return}
  if(el.id==='file'&&el.files[0]){const f=el.files[0];S.scan={k:S.stype||'fuel',step:'read',name:f.name};render();
   if(/^image\//.test(f.type)){const r=new FileReader();r.onload=()=>{if(S.scan){S.scan.img=r.result;S.scan.step='ok';render()}};r.onerror=()=>{if(S.scan){S.scan.step='ok';render()}};r.readAsDataURL(f)}
   else setTimeout(()=>{if(S.scan){S.scan.step='ok';render()}},400)}
@@ -754,6 +773,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 
 render();
 if(S.trip.on)track();else autoStart();
+setTimeout(loadGeo,1500);
 cloudStart();
 }
 </script>
