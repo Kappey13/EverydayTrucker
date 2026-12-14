@@ -230,6 +230,7 @@ const SAMPLE_NOTE0='Includes sample data · reset or clear it in Settings';
 const D=[{id:'d0',n:'You (owner)',e:'1001'},{id:'d1',n:'Marcus Hill',e:'1042'},{id:'d2',n:'Dana Ortiz',e:'1057'},{id:'d3',n:'Lee Carter',e:'1063'}];
 const dn=id=>(D.find(d=>d.id===id)||{n:'No driver'}).n;
 const svcSet=(o1,o2,o3)=>[{n:'Oil and filter',every:25000,mo:6,al:2000,last:o1},{n:'Fuel filters',every:50000,mo:12,al:2000,last:o2},{n:'Chassis grease',every:15000,mo:0,al:1000,last:o3}];
+const PAPERS=['IRP cab card','Insurance','Annual DOT inspection'];
 const PRESETS=['DPF cleaning','Tire rotation','Coolant flush','Transmission fluid','Air dryer cartridge','Valve adjustment','Differential fluid','Custom service'];
 const svcTxt=s=>`Every ${num(s.every)} mi${+s.mo?' or '+s.mo+' months':''} · alert ${num(s.al)} mi before`;
 const T=[
@@ -419,7 +420,7 @@ function payroll(){
 function fleet(){
  const c=s=>T.filter(t=>t.st===s).length,pend=E.filter(e=>e.s==='Pending').length;
  const alerts=[];
- T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:`${p} expires in ${x} days`])})});
+ T.forEach(t=>{if(t.st==='Out of service')return;(t.open||[]).forEach(o=>alerts.push([t.u,'Open repair from inspection: '+o]));const n=nextSvc(t);if(n&&n.w)alerts.push([t.u,`${n.s.n}: ${n.left<0?num(-n.left)+' mi overdue':num(n.left)+' mi left'}`]);t.pp.forEach(([p,d])=>{if(!d)return;const x=dLeft(d);if(x<=45)alerts.push([t.u,x<0?`${p} expired ${-x} days ago`:`${p} expires in ${x} days`])})});
  return `<section class="hero"><p style="opacity:.85">Company code</p><div class="code">LOF-4827</div><p style="margin-top:6px;opacity:.85">Drivers join with this code and their employee number.</p>
  <div class="btns"><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="copycode">Copy code</button><button class="btn sm gh" style="color:inherit;border-color:currentColor" data-a="newcode">New code</button></div></section>
  <div class="sgrid"><div class="card"><b>${c('Assigned')+c('Temporary')}</b><span>On the road</span></div><div class="card"><b>${c('Spare')}</b><span>Spare</span></div><div class="card"><b>${c('In shop')}</b><span>In shop</span></div><div class="card"><b>${pend}</b><span>To approve</span></div></div>
@@ -430,7 +431,7 @@ function fleet(){
  <div class="card">${T.map(truckRow).join('')}</div>
  <p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}</p>`;
 }
-function truckRow(t){const n=nextSvc(t);return `<button class="row" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer" data-a="truck" data-v="${t.id}"><span class="tile">${ic('truck')}</span><div class="grow"><b>${esc(t.u)} · ${esc(t.mk)}</b><span class="mut">${esc(t.d?dn(t.d):'No driver')} · ${num(t.odo)} mi</span><div class="bar"><i class="${n&&n.w?'w':''}" style="width:${n?n.pct:0}%"></i></div></div>${chip(t.st)}</button>`}
+function truckRow(t){const n=nextSvc(t);return `<button class="row" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer" data-a="truck" data-v="${t.id}"><span class="tile">${ic('truck')}</span><div class="grow"><b>${esc(t.u)}${t.mk?' · '+esc(t.mk):''}</b><span class="mut">${esc(t.d?dn(t.d):'No driver')} · ${num(t.odo)} mi</span><div class="bar"><i class="${n&&n.w?'w':''}" style="width:${n?n.pct:0}%"></i></div></div>${chip(t.st)}</button>`}
 
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
 // In the phone app, a native plugin keeps location running with the screen locked.
@@ -513,21 +514,22 @@ function trucks(){
  if(!ownerView())return truck(myTruck());
  if(S.tid)return truck(T.find(t=>t.id===S.tid));
  const grp=s=>T.filter(t=>t.st===s);
- return ['Assigned','Temporary','Spare','In shop','Out of service'].filter(s=>grp(s).length).map(s=>`<h2>${s}</h2><div class="card">${grp(s).map(truckRow).join('')}</div>`).join('')+`<p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}</p>`;
+ return `<div class="btns" style="margin:0 0 6px"><button class="btn" data-a="tadd">${ic('truck')}Add a truck</button></div><p class="mut">Tap a truck to edit it or delete it.</p>`+['Assigned','Temporary','Spare','In shop','Out of service'].filter(s=>grp(s).length).map(s=>`<h2>${s}</h2><div class="card">${grp(s).map(truckRow).join('')}</div>`).join('')+`<p class="sample">${SAMPLE()?SAMPLE_NOTE0:''}</p>`;
 }
 function truck(t){
  const own=ownerView(),ed=canEdit();
  return `${own?`<button class="btn gh sm" data-a="tback">${ic('back')}All trucks</button>`:''}
  <h2>${esc(t.u)} · ${chip(t.st)}</h2>
- <div class="card"><b>${t.y} ${esc(t.mk)}</b><p class="mut">VIN ${esc(t.vin)}</p><p class="mut">Odometer ${num(t.odo)} mi · Driver: ${esc(t.d?dn(t.d):'none')}</p>
- ${own?`<div class="btns"><button class="btn sm" data-a="tx">${ic('users')}Transfer</button>${t.st==='In shop'&&t.d?`<button class="btn sm gh" data-a="mv">Move driver to a spare</button>`:''}</div>`:''}</div>
+ ${S.role==='od'&&!own?`<p class="mut" style="margin-bottom:10px">To add, edit or delete trucks, switch to Owner mode.</p>`:''}
+ <div class="card"><b>${esc([t.y,t.mk].filter(Boolean).join(' ')||'Year and model not set')}</b><p class="mut">VIN ${esc(t.vin||'not set')}</p><p class="mut">Odometer ${num(t.odo)} mi · Driver: ${esc(t.d?dn(t.d):'none')}</p>
+ ${own||ed?`<div class="btns">${ed?`<button class="btn sm" data-a="tedit">${ic('wrench')}Edit truck</button>`:''}${own?`<button class="btn sm${ed?' gh':''}" data-a="tx">${ic('users')}Transfer</button>${t.st==='In shop'&&t.d?`<button class="btn sm gh" data-a="mv">Move driver to a spare</button>`:''}`:''}</div>`:''}</div>
  ${own?`<h2>Status</h2><div class="chips">${['Assigned','Spare','In shop','Out of service'].map(s=>`<button data-a="tst" data-v="${s}" aria-pressed="${t.st===s}">${s}</button>`).join('')}</div>`:''}
  <h2>Maintenance</h2>
  ${ed?`<div class="btns" style="margin:0 0 10px"><button class="btn sm" data-a="sched">${ic('wrench')}Edit schedule</button>${own?'<button class="btn sm gh" data-a="copy">Copy to other trucks</button>':''}</div>`:'<p class="mut" style="margin-bottom:8px">Your company owner sets this schedule.</p>'}
  <div class="card">${t.svc.map((s,i)=>{const x=svcInfo(t,s);return `<div class="row"><div class="grow"><b>${esc(s.n)}</b><span class="mut">${svcTxt(s)}</span><span class="mut" style="display:block">${x.left<0?num(-x.left)+' mi overdue':num(x.left)+' mi left'}</span><div class="bar"><i class="${x.w?'w':''}" style="width:${x.pct}%"></i></div></div><button class="btn sm gh" data-a="logsvc" data-v="${i}">Log</button></div>`}).join('')||'<p class="mut">No services scheduled.</p>'}</div>
  ${(t.open||[]).length?`<h2>Open repairs</h2><div class="card">${t.open.map((o,i)=>`<div class="row"><span class="tile" style="color:var(--hi)">${ic('wrench')}</span><div class="grow"><b>${esc(o)}</b><span class="mut">Reported on an inspection</span></div>${ed?`<button class="btn sm gh" data-a="fixed" data-v="${i}">Fixed</button>`:''}</div>`).join('')}</div>`:''}
  <h2>Papers</h2>
- <div class="card">${t.pp.map(([p,d])=>{const x=dLeft(d);return `<div class="row"><div class="grow"><b>${p}</b><span class="mut">Expires ${esc(d)}</span></div><span class="chip ${x<=45?'w':''}">${x<0?'Expired':x+' days'}</span></div>`}).join('')}</div>
+ <div class="card">${t.pp.map(([p,d])=>{if(!d)return `<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">No date yet${ed?' · add it under Edit truck':''}</span></div></div>`;const x=dLeft(d);return `<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">Expires ${esc(d)}</span></div><span class="chip ${x<=45?'w':''}">${x<0?'Expired':x+' days'}</span></div>`}).join('')||'<p class="mut">No papers listed.</p>'}</div>
  ${own?`<h2>Assignment history</h2>
  <div class="card">${t.h.slice().reverse().map(([d,w,o])=>`<div class="row"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">From ${esc(w)} · odometer ${num(o)}</span></div></div>`).join('')}</div>`:''}`;
 }
@@ -579,6 +581,17 @@ function installCard(){
 function modal(){
  const m=S.modal;if(!m)return '';
  const t=T.find(x=>x.id===S.tid)||myTruck();
+ if(m.k==='tedit'){const x=m.add?{u:'',y:'',mk:'',vin:'',odo:'',pp:PAPERS.map(p=>[p,''])}:t;
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${m.add?'Add a truck':'Edit truck'}"><h3>${m.add?'Add a truck':'Edit '+esc(t.u)}</h3>
+ <div class="fld"><label for="tu">Unit number or name</label><input id="tu" type="text" maxlength="40" placeholder="Unit 1" value="${esc(x.u)}"></div>
+ <div class="fld"><label for="ty">Year</label><input id="ty" type="number" inputmode="numeric" min="1950" max="2100" placeholder="2019" value="${esc(String(x.y||''))}"></div>
+ <div class="fld"><label for="tmk">Make and model</label><input id="tmk" type="text" maxlength="60" placeholder="Kenworth W900" value="${esc(x.mk||'')}"></div>
+ <div class="fld"><label for="tvin">VIN</label><input id="tvin" type="text" maxlength="17" autocapitalize="characters" value="${esc(x.vin||'')}"></div>
+ <div class="fld"><label for="todo2">Odometer (miles)</label><input id="todo2" type="number" inputmode="numeric" min="0" value="${x.odo===''?'':Math.round(x.odo)}"></div>
+ <h3 style="margin-top:14px">Papers expire on</h3>
+ ${x.pp.map(([p,d],i)=>`<div class="fld"><label for="tp${i}">${esc(p)}</label><input id="tp${i}" type="date" value="${esc(d||'')}"></div>`).join('')}
+ <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="tsave" data-v="${m.add?'add':''}">${m.add?'Add truck':'Save'}</button></div>
+ ${!m.add&&ownerView()?`<div class="btns"><button class="btn gh sm" data-a="tdel">Delete this truck</button></div>`:''}</div>`}
  if(m.k==='tx')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Transfer truck"><h3>Transfer ${esc(t.u)}</h3><p class="mut">Pick the new driver. Their current truck becomes a spare.</p>
  ${D.filter(d=>d.id!==t.d).map((d,i)=>`<label class="opt"><input type="radio" name="drv" value="${d.id}" ${i?'':'checked'}><span>${esc(d.n)} · ${d.e}</span></label>`).join('')}
  <div class="fld"><label for="todo">Odometer</label><input id="todo" type="number" inputmode="numeric" value="${Math.round(t.odo)}"></div>
@@ -785,6 +798,19 @@ document.addEventListener('click',ev=>{
   case 'tback':S.tid=null;break;
   case 'tst':if((v==='Assigned')&&!t.d){toast('Use Transfer to give this truck a driver');return}if(v==='Spare'||v==='Out of service')t.d=null;t.st=v;toast(`${t.u} is now ${v}`);break;
   case 'tx':S.modal={k:'tx'};break;
+  case 'tadd':S.modal={k:'tedit',add:true};break;
+  case 'tedit':S.modal={k:'tedit'};break;
+  case 'tsave':{const add=v==='add',u=$('#tu').value.trim(),odoS=$('#todo2').value.trim(),odo=Math.round(+odoS),yr=$('#ty').value.trim();
+   if(!u){toast('Give the truck a unit number or name');return}
+   if(T.some(x=>(add||x!==t)&&x.u.toLowerCase()===u.toLowerCase())){toast(`You already have a truck called ${u}`);return}
+   if(odoS===''||!(odo>=0)){toast('Enter the odometer reading');return}
+   if(yr&&!(+yr>=1950&&+yr<=2100)){toast('Check the year');return}
+   const base=add?{pp:PAPERS.map(p=>[p,''])}:t,pp=base.pp.map(([p],i)=>[p,($('#tp'+i)||{}).value||'']);
+   const f={u,y:yr?+yr:'',mk:$('#tmk').value.trim(),vin:$('#tvin').value.trim().toUpperCase(),odo,pp};
+   if(add){const id='t'+Date.now().toString(36);T.push({id,...f,st:'Spare',d:null,svc:svcSet(odo,odo,odo),open:[],h:[]});S.tid=ownerView()?id:null;S.modal=null;render();toast(`${u} added`+(ownerView()?' · use Transfer to give it a driver':''));return}
+   Object.assign(t,f);t.svc.forEach(sv=>{if(sv.last>odo)sv.last=odo});S.modal=null;render();toast(`${u} saved`);return}
+  case 'tdel':if(T.length<2){toast('Keep at least one truck. Edit this one to match your truck.');return}S.modal={k:'confirm',title:`Delete ${t.u}?`,body:'Removes this truck, its maintenance schedule and its assignment history. Trips, fuel and documents already saved stay.',ok:'Delete truck',go:'tdel2',v:t.id};break;
+  case 'tdel2':{const i=T.findIndex(x=>x.id===v);if(i<0)break;const u=T[i].u;T.splice(i,1);S.tid=null;S.modal=null;render();toast(`${u} deleted`);return}
   case 'tx2':{const nd=document.querySelector('input[name=drv]:checked').value,o=+$('#todo').value||t.odo;if(o<Math.floor(t.odo)){toast(`Odometer can't go below ${num(t.odo)}`);return}
    T.forEach(x=>{if(x!==t&&x.d===nd&&['Assigned','Temporary','In shop'].includes(x.st)){x.d=null;if(x.st!=='In shop')x.st='Spare'}});
    t.d=nd;t.st='Assigned';t.odo=o;t.h.push([nd,TODAY,o]);S.modal=null;render();toast(`${t.u} transferred to ${dn(nd)}`);return}
