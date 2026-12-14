@@ -6,3 +6,4 @@ android/local.properties
 ios/App/Pods/
 ios/App/build/
 .DS_Store
+android-shots/

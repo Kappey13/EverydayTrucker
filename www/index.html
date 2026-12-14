@@ -174,6 +174,7 @@ input[type=text],input[type=search],input[type=number],textarea,select{width:100
 <div id="md"></div>
 <div id="ts" role="status"></div>
 
+<script src="capacitor.js"></script>
 <script>
 {
 const VERSION='1.0.0';
@@ -521,7 +522,7 @@ function settings(){
  <div class="card">${S.role==='od'?'<div class="row"><div class="grow"><b>I also drive</b><span class="mut">Employee 1001 · Unit 112 · confirm to switch to Owner</span></div><span class="chip">On</span></div>':''}<div class="row"><div class="grow"><b>Trip start default</b><span class="mut">Company default for drivers</span></div><span class="chip">${S.trip.auto?'Auto':'Manual'}</span></div></div>
  <h2>Your data</h2>
  <div class="card"><p class="mut">${cloudSynced?'Saved to your Claude account, so it is there on any device where you open this page.':'Everything is saved on this phone and works with no signal.'} Download a backup before you clear data.</p>
- <div class="btns"><button class="btn sm" data-a="backup">Download backup</button><label class="btn sm gh" for="restore" style="cursor:pointer">Restore backup<input id="restore" type="file" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+ <div class="btns"><button class="btn sm" data-a="backup">${NATIVE?'Save backup':'Download backup'}</button><label class="btn sm gh" for="restore" style="cursor:pointer">Restore backup<input id="restore" type="file" ${NATIVE?'':'accept="application/json,.json"'} style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
  <div class="btns"><button class="btn sm gh" data-a="reset" data-v="sample">Reset sample data</button><button class="btn sm gh" data-a="reset" data-v="empty">Clear all entries</button></div></div>
  ${installCard()}
  <p class="sample">Everyday Trucker ${VERSION}</p>`;
@@ -529,7 +530,7 @@ function settings(){
 let deferredInstall=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function installCard(){
- if(standalone()||inFrame)return '';
+ if(standalone()||inFrame||NATIVE)return '';
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  return `<h2>Install on your phone</h2><div class="card">${deferredInstall?`<p class="mut" style="margin-bottom:10px">Add Everyday Trucker to your home screen. It opens full screen and works offline.</p><button class="btn wide" data-a="install">Install Everyday Trucker</button>`:ios?'<p class="mut">In Safari, tap the Share button, then <b>Add to Home Screen</b>.</p>':'<p class="mut">In Chrome, open the ⋮ menu and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>'}</div>`;
 }
@@ -684,6 +685,8 @@ function autoStart(){
 }
 
 async function download(name,text,type){
+ // Phone app: write the file, then open the share menu (Files, Drive, email…). Android apps can't save a browser download.
+ if(NATIVE){try{const FS=CAP.registerPlugin('Filesystem'),SH=CAP.registerPlugin('Share');const w=await FS.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await SH.share({title:name,dialogTitle:'Save or send '+name,files:[w.uri]});return 'shared'}catch(e){return false}}
  try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:new Blob([text],{type})});return true}}catch(e){if(inFrame)return false}
  if(inFrame)return false;
  try{const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return true}catch(e){return false}
@@ -771,10 +774,10 @@ document.addEventListener('click',ev=>{
   case 'back2':{const e=E.find(x=>x.id==v);e.s='Sent back';e.note=$('#note').value;S.modal=null;render();toast('Sent back with your note');return}
   case 'reimb':{const e=E.find(x=>x.id==v);e.s='Reimbursed';toast('Marked reimbursed');break}
   case 'filt':S.f=v;break;
-  case 'packet':download(`everyday-trucker-ifta-${dayKey()}.csv`,iftaCsv(),'text/csv').then(ok=>toast(ok?'IFTA CSV downloaded':'Download not saved'));return;
+  case 'packet':download(`everyday-trucker-ifta-${dayKey()}.csv`,iftaCsv(),'text/csv').then(ok=>toast(ok==='shared'?'IFTA CSV ready':ok?'IFTA CSV downloaded':'Download not saved'));return;
   case 'copycode':try{navigator.clipboard.writeText('LOF-4827').then(()=>toast('Code copied'),()=>toast('Code: LOF-4827'))}catch(e){toast('Code: LOF-4827')}return;
   case 'newcode':toast('New code made · the old code stops working');return;
-  case 'backup':saveNow();download(`everyday-trucker-backup-${dayKey()}.json`,snapshot(),'application/json').then(ok=>toast(ok?'Backup downloaded':'Download not saved'));return;
+  case 'backup':saveNow();download(`everyday-trucker-backup-${dayKey()}.json`,snapshot(),'application/json').then(ok=>toast(ok==='shared'?'Backup ready':ok?'Backup downloaded':'Download not saved'));return;
   case 'reset':S.modal={k:'confirm',title:v==='empty'?'Clear all entries?':'Reset sample data?',body:v==='empty'?'Removes every entry, document and invoice on this phone. Trucks and schedules stay. Download a backup first if you may need them.':'Replaces everything on this phone with the starting sample data.',ok:v==='empty'?'Clear entries':'Reset',go:'reset2',v};break;
   case 'reset2':resetData(v==='empty');render();toast(v==='empty'?'All entries cleared':'Sample data restored');return;
   case 'install':if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;render()})}return;
@@ -795,7 +798,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&(S.modal||S.drawe
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();else if(S.trip.on&&S.trip.src==='gps'&&!BG)track()});
 setInterval(()=>{if(S.det.on&&S.scr==='trip')soft()},30000);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.scr==='set')render()});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 render();
 if(S.trip.on)track();else autoStart();

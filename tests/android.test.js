@@ -1,0 +1,111 @@
+// Runs the real Android app on an emulator (GitHub Actions) and taps through it.
+// Needs: a running emulator, adb on PATH, the debug APK installed.
+const { _android: android } = require('playwright');
+const { execSync } = require('child_process');
+const fs = require('fs');
+
+const PKG = 'com.everydaytrucker.app';
+const SHOTS = 'android-shots';
+fs.mkdirSync(SHOTS, { recursive: true });
+const adb = c => execSync('adb ' + c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const results = [];
+let dev, pg, shot = 0;
+
+async function check(name, fn) {
+  try { await fn(); results.push(['PASS', name]); }
+  catch (e) { results.push(['FAIL', name, String(e.message || e).split('\n')[0].slice(0, 300)]); }
+  try { await dev.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}-${name.replace(/\W+/g, '-').slice(0, 40)}.png` }); } catch (e) {}
+}
+const ok = (c, m) => { if (!c) throw new Error(m || 'check failed'); };
+const trip = async () => JSON.parse(await pg.evaluate(() => localStorage.getItem('rl-data-v1'))).S.trip;
+const tap = async sel => { await pg.click(sel, { timeout: 15000 }); await sleep(250); };
+// Emulator GPS: "geo fix" takes longitude first.
+const fix = (lat, lon) => adb(`emu geo fix ${lon} ${lat}`);
+async function drive(from, to, n, ms = 1200) {
+  for (let i = 0; i <= n; i++) {
+    fix(from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n);
+    await sleep(ms);
+  }
+}
+
+(async () => {
+  [dev] = await android.devices();
+  ok(dev, 'no Android device');
+  for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'])
+    try { adb(`shell pm grant ${PKG} android.permission.${p}`); } catch (e) {}
+  try { adb('shell cmd location set-location-enabled true'); } catch (e) {}
+  fix(35.22, -100.30);
+  adb(`shell am start -n ${PKG}/.MainActivity`);
+  const wv = await dev.webView({ pkg: PKG }, { timeout: 90000 });
+  pg = await wv.page();
+  await pg.waitForSelector('#nv button', { timeout: 60000 });
+
+  await check('app opens with six tabs at the bottom', async () => {
+    ok((await pg.$$('#nv button')).length === 6, 'tab count');
+    ok((await pg.$eval('#app', a => a.className)).startsWith('nav-bottom'), 'tabs not at bottom');
+  });
+  await check('native add-ons are connected', async () => {
+    const r = await pg.evaluate(() => [Capacitor.isNativePlatform(), Capacitor.getPlatform(), ['BackgroundGeolocation', 'Filesystem', 'Share', 'LocalNotifications'].filter(n => !Capacitor.isPluginAvailable(n))]);
+    ok(r[0] && r[1] === 'android' && !r[2].length, JSON.stringify(r));
+  });
+  await check('every tab opens', async () => {
+    for (const v of ['trip', 'scan', 'pay', 'trucks', 'docs', 'home']) {
+      await tap(`#nv [data-v=${v}]`);
+      ok(await pg.$eval(`#nv [data-v=${v}]`, b => b.getAttribute('aria-current')) === 'true', v);
+    }
+  });
+  await check('GPS trip starts and shows the trip notification', async () => {
+    await tap('#nv [data-v=trip]');
+    await tap('[data-a=auto][data-v="0"]');
+    await tap('[data-a=starttrip]');
+    await tap('[data-a=start2]');
+    await sleep(4000);
+    ok((await trip()).on, 'trip not running');
+    let n = '';
+    for (let i = 0; i < 10 && !n.includes(PKG); i++) { n = adb('shell dumpsys notification --noredact'); await sleep(1000); }
+    ok(n.includes(PKG), 'no notification from the app');
+  });
+  await check('miles count from GPS with the screen on (Texas)', async () => {
+    await drive([35.22, -100.30], [35.22, -100.12], 18);
+    await sleep(2000);
+    const t = await trip();
+    ok(t.st.TX > 3, JSON.stringify(t.st));
+  });
+  let before = 0;
+  await check('miles keep counting with the screen locked (crosses into Oklahoma)', async () => {
+    before = (await trip()).mi;
+    adb('shell input keyevent KEYCODE_SLEEP');
+    await sleep(2000);
+    await drive([35.22, -100.12], [35.22, -99.80], 34);
+    // Read the result before the screen wakes, so nothing can be filled in on unlock.
+    await sleep(3000);
+    const t = await trip();
+    adb('shell input keyevent KEYCODE_WAKEUP');
+    adb('shell wm dismiss-keyguard');
+    ok(t.mi - before > 12 && t.st.OK > 5 && !(t.est > 0), `locked miles ${(t.mi - before).toFixed(1)}, est ${t.est}, ${JSON.stringify(t.st)}`);
+  });
+  await sleep(2000);
+  await check('ending the trip saves it and removes the notification', async () => {
+    await tap('[data-a=endtrip]');
+    await tap('[data-a=end2]');
+    await sleep(3000);
+    const d = JSON.parse(await pg.evaluate(() => localStorage.getItem('rl-data-v1')));
+    ok(d.E.some(e => e.k === 'trip' && e.st && e.st.OK > 0), 'no saved trip with OK miles');
+    ok(!d.S.trip.on, 'trip still on');
+  });
+  await check('Save backup opens the Android share menu', async () => {
+    await tap('header [data-v=set]');
+    await tap('[data-a=backup]');
+    let a = '';
+    for (let i = 0; i < 10 && !/chooser|ResolverActivity|sharesheet/i.test(a); i++) { await sleep(1000); a = adb('shell dumpsys activity activities'); }
+    ok(/chooser|ResolverActivity|sharesheet/i.test(a), 'share menu did not open');
+    adb('shell input keyevent KEYCODE_BACK');
+    await sleep(1500);
+  });
+
+  for (const r of results) console.log(r[0], r[1], r[2] ? '— ' + r[2] : '');
+  const fail = results.filter(r => r[0] === 'FAIL').length;
+  console.log(`\n${results.length - fail}/${results.length} passed on Android`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('Android test crashed:', e); for (const r of results) console.log(r[0], r[1], r[2] || ''); process.exit(1); });

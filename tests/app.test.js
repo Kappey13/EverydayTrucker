@@ -163,6 +163,23 @@ test('phone locked: gap still filled if the phone closed the app',async()=>{awai
  await pg.reload();await sleep(800);await drive([[35.22,-99.60]],600);await flush();const t=(await state()).S.trip;ok(t.on&&t.st.OK>18&&t.est>40,JSON.stringify(t))});
 test('website explains tracking with the phone locked',async()=>{await go('trip');ok((await txt('#mn')).includes('The phone app counts with the phone locked'))});
 
+/* ---- Android app (fake native bridge; the real capacitor.js runs) (118-124) ---- */
+const NATIVE_MOCK=()=>{window.androidBridge={postMessage(){}};const log=window.__nat=[];
+ window.Capacitor={PluginHeaders:[{name:'BackgroundGeolocation',methods:[{name:'addWatcher',rtype:'callback'},{name:'removeWatcher',rtype:'promise'},{name:'openSettings',rtype:'promise'}]},{name:'LocalNotifications',methods:[{name:'requestPermissions',rtype:'promise'}]},{name:'Filesystem',methods:[{name:'writeFile',rtype:'promise'}]},{name:'Share',methods:[{name:'share',rtype:'promise'}]}],
+  nativePromise:(p,m,o)=>{log.push([p,m,o]);if(m==='writeFile')return Promise.resolve({uri:'file:///cache/'+o.path});if(m==='share')return window.__shareFail?Promise.reject(new Error('Share canceled')):Promise.resolve({});return Promise.resolve({display:'granted'})},
+  nativeCallback:(p,m,o,cb)=>{log.push([p,m,o]);window.__fix=(la,lo)=>cb({latitude:la,longitude:lo,accuracy:10,time:Date.now()});return 'cb'+log.length}}};
+const nativePage=async()=>{await ctx.close();ctx=await browser.newContext({...devices['Pixel 7'],acceptDownloads:true});await ctx.addInitScript(NATIVE_MOCK);pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await pg.goto(URL);await sleep(400)};
+const nat=()=>pg.evaluate(()=>window.__nat.map(x=>x[0]+'.'+x[1]));
+const nfix=async pts=>{for(const [a,b] of pts){await pg.evaluate(([a,b])=>window.__fix(a,b),[a,b]);await sleep(120)}};
+const nTrip=async()=>{await go('trip');await tap('[data-a=auto][data-v="0"]');await tap('[data-a=starttrip]');await tap('[data-a=start2]');await sleep(400)};
+test('app: background tracker starts with a trip notification',async()=>{await nativePage();await nTrip();const l=await pg.evaluate(()=>window.__nat.find(x=>x[1]==='addWatcher'));ok(l&&/counting miles/.test(l[2].backgroundMessage)&&l[2].requestPermissions,JSON.stringify(await nat()))});
+test('app: background fixes split miles TX→OK',async()=>{await nativePage();await nTrip();await nfix(line([35.22,-100.15],[35.22,-99.85],26));await flush();const st=(await state()).S.trip.st;ok(st.TX>7&&st.OK>7,JSON.stringify(st))});
+test('app: ending the trip stops the background tracker',async()=>{await nativePage();await nTrip();await nfix(line([35.22,-100.15],[35.22,-100.10],4));await tap('[data-a=endtrip]');await tap('[data-a=end2]');await sleep(300);ok((await nat()).includes('BackgroundGeolocation.removeWatcher'),JSON.stringify(await nat()))});
+test('app: Save backup opens the share menu with the file',async()=>{await nativePage();await tap('header [data-v=set]');ok((await txt('#mn')).includes('Save backup'));await tap('[data-a=backup]');await sleep(300);const l=await pg.evaluate(()=>window.__nat);const w=l.find(x=>x[1]==='writeFile'),sh=l.find(x=>x[1]==='share');ok(w&&JSON.parse(w[2].data).E&&sh&&sh[2].files[0].endsWith(w[2].path),JSON.stringify(l.map(x=>x[1])));ok((await toast()).includes('Backup ready'))});
+test('app: IFTA CSV opens the share menu',async()=>{await nativePage();await go('docs');await tap('[data-a=packet]');await sleep(300);const w=(await pg.evaluate(()=>window.__nat)).find(x=>x[1]==='writeFile');ok(w&&w[2].path.endsWith('.csv')&&w[2].data.startsWith('Date,'),JSON.stringify(w))});
+test('app: cancelling the share menu says not saved',async()=>{await nativePage();await pg.evaluate(()=>window.__shareFail=1);await tap('header [data-v=set]');await tap('[data-a=backup]');await sleep(300);ok((await toast()).includes('not saved'))});
+test('app: no website install card or service worker',async()=>{await nativePage();await tap('header [data-v=set]');ok(!(await txt('#mn')).includes('Install on your phone'));ok(await pg.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length===0)));await go('trip');ok((await txt('#mn')).includes('Keeps counting with the phone locked'))});
+
 (async()=>{browser=await chromium.launch();let n=0,fail=0;
  for(const [name,fn] of T){n++;if(process.env.ONLY&&!name.includes(process.env.ONLY))continue;errs=[];try{await fresh();await fn();if(errs.length)throw new Error('page error: '+errs[0]);results.push([n,'PASS',name])}catch(e){fail++;results.push([n,'FAIL',name,e.message.split('\n').slice(0,4).join(' | ').slice(0,400)])}}
  for(const r of results)console.log(String(r[0]).padStart(3),r[1],r[2],r[3]?'— '+r[3]:'');
