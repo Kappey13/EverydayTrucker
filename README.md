@@ -13,7 +13,7 @@ Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents
 
 ## Tests
 ```
-node tests/app.test.js      # 100 end-to-end checks in a phone-sized browser (needs Playwright)
+node tests/app.test.js      # 112 end-to-end checks in a phone-sized browser (needs Playwright)
 ```
 
 ## Updating the website
@@ -48,7 +48,7 @@ You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an
 ## What works now
 - Every screen from the prototype: home, trips, scan, My Pay, money, trucks, docs, approvals, settings, four looks
 - **Saved on the phone**: entries, trips, documents, invoices, schedules, inspections and settings survive closing the app
-- **Real GPS trip miles** (with the app open), credited to the state you pick; IFTA odometer prompts at start and end
+- **Real GPS trip miles** (with the app open), with **automatic state detection**: each stretch is credited to the state it was driven in, split at the state line, offline (lower 48 + DC; switch to "Pick myself" to choose by hand). Boundaries in `www/states.json` come from US Census cartographic boundaries via [us-atlas](https://github.com/topojson/us-atlas) (ISC licence), simplified; IFTA odometer prompts at start and end
 - **Real fuel and expense entry**, real detention clock based on actual time, daily pre-trip inspection
 - **Photo capture** for documents (you type in the details)
 - **IFTA CSV export** of trip miles by state and fuel, **backup and restore** (JSON), reset or clear data
@@ -58,5 +58,4 @@ You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an
 - **Company accounts and syncing**: drivers joining by company code, approvals reaching the owner's phone, server-enforced roles. Today each phone keeps its own data, and the role is picked in Settings. Next step: a backend such as Supabase or Firebase.
 - **Automatic receipt reading (OCR)**: the scan form opens for you to type in. Next step: a cloud OCR service, or on-device ML Kit (Android) / Vision (iOS) through a plugin.
 - **Background GPS while the phone is locked**: add `@capacitor-community/background-geolocation` to the native builds, with the "Always" location permission and Android's tracking notification.
-- **Automatic state detection** for miles: needs state boundary data or reverse geocoding.
 - Real Face ID before Owner mode (`@capacitor-community/biometric-auth` or similar).
