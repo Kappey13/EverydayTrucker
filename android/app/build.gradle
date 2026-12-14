@@ -7,8 +7,9 @@ android {
         applicationId "com.everydaytrucker.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI sets these so each build installs over the last one
+        versionCode((System.getenv("ET_VERSION_CODE") ?: "1") as int)
+        versionName "1.1." + (System.getenv("ET_VERSION_CODE") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // A key kept in the repo's GitHub secrets, so updates install over the old app.
+        // Without it, the build falls back to the debug key.
+        release {
+            if (System.getenv("ET_KEYSTORE")) {
+                storeFile file(System.getenv("ET_KEYSTORE"))
+                storePassword System.getenv("ET_KEYSTORE_PASSWORD")
+                keyAlias "everydaytrucker"
+                keyPassword System.getenv("ET_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig System.getenv("ET_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

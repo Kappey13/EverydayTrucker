@@ -153,6 +153,16 @@ test('turning detection back on resumes it',async()=>{await go('trip');await tap
 test('detection works with no signal (offline)',async()=>{await sleep(800);await pg.reload();await sleep(800);await ctx.setOffline(true);await pg.reload();await sleep(800);await gpsTrip([35.22,-100.15]);await sleep(600);await drive(line([35.22,-100.15],[35.22,-99.85],26),120);const st=await miles();await ctx.setOffline(false);ok(st.OK>5&&st.TX>5,JSON.stringify(st))});
 test('Claude page: simulator detects Texas from the route',async()=>{await pg.goto(URL+'wrap');await sleep(600);const f=pg.frames()[1];await f.click('#nv [data-v=trip]');await f.click('[data-a=move]');await pg.waitForTimeout(2500);ok((await f.textContent('#mn')).includes('TX'))});
 
+/* ---- Phone locked during a trip (113-116) ---- */
+const lockedGap=async()=>{await pg.clock.install();await pg.reload();await sleep(500);await gpsTrip([35.22,-100.40]);await sleep(600);await drive(line([35.22,-100.40],[35.22,-100.39],2),150);await pg.clock.fastForward('25:00');await drive([[35.22,-99.60]],600);await flush()};
+test('phone locked: gap filled in and split by state',async()=>{await lockedGap();const t=(await state()).S.trip;ok(t.st.TX>18&&t.st.OK>18&&t.est>40&&t.cur==='OK',JSON.stringify(t))});
+test('phone locked: notice and note on the trip screen',async()=>{let seen='';await pg.clock.install();await pg.reload();await sleep(500);await gpsTrip([35.22,-100.40]);await sleep(600);await drive(line([35.22,-100.40],[35.22,-100.39],2),150);await pg.clock.fastForward('25:00');await ctx.setGeolocation({latitude:35.22,longitude:-99.60});for(let i=0;i<8;i++){await sleep(100);seen+=await toast()}ok(/locked/.test(seen),seen);await go('home');await go('trip');ok((await txt('#mn')).includes('filled in while the phone was locked'))});
+test('phone locked: saved trip says how much was filled in',async()=>{await lockedGap();await tap('[data-a=endtrip]');await tap('[data-a=end2]');await go('home');await flush();const e=(await state()).E.filter(x=>x.k==='trip').pop();ok(/filled in while locked/.test(e.v),e.v)});
+test('phone locked: gap still filled if the phone closed the app',async()=>{await gpsTrip([35.22,-100.40]);await sleep(600);await drive(line([35.22,-100.40],[35.22,-100.39],2),150);await flush();
+ await pg.addInitScript(()=>{if(sessionStorage.getItem('aged'))return;sessionStorage.setItem('aged','1');const d=JSON.parse(localStorage.getItem('rl-data-v1'));d.S.trip.last.t-=25*6e4;localStorage.setItem('rl-data-v1',JSON.stringify(d))});
+ await pg.reload();await sleep(800);await drive([[35.22,-99.60]],600);await flush();const t=(await state()).S.trip;ok(t.on&&t.st.OK>18&&t.est>40,JSON.stringify(t))});
+test('website explains tracking with the phone locked',async()=>{await go('trip');ok((await txt('#mn')).includes('The phone app counts with the phone locked'))});
+
 (async()=>{browser=await chromium.launch();let n=0,fail=0;
  for(const [name,fn] of T){n++;if(process.env.ONLY&&!name.includes(process.env.ONLY))continue;errs=[];try{await fresh();await fn();if(errs.length)throw new Error('page error: '+errs[0]);results.push([n,'PASS',name])}catch(e){fail++;results.push([n,'FAIL',name,e.message.split('\n').slice(0,4).join(' | ').slice(0,400)])}}
  for(const r of results)console.log(String(r[0]).padStart(3),r[1],r[2],r[3]?'— '+r[3]:'');

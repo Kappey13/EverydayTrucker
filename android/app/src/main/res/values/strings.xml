@@ -4,4 +4,7 @@
     <string name="title_activity_main">Everyday Trucker</string>
     <string name="package_name">com.everydaytrucker.app</string>
     <string name="custom_url_scheme">com.everydaytrucker.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Trip tracking</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
+    <string name="capacitor_background_geolocation_notification_color">#0a3d26</string>
 </resources>

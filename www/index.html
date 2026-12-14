@@ -256,7 +256,7 @@ const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate(
 const tripMi=e=>e.k==='trip'&&e.st?Object.values(e.st).reduce((a,b)=>a+b,0):0;
 const DV=['Brakes and air lines','Tires and wheels','Lights and reflectors','Coupling and fifth wheel','Steering','Horn, wipers and mirrors','Fluid leaks','Emergency equipment'];
 const GOAL=4500,DET_RATE=50,DET_FREE=120;
-const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0});
+const newTrip=()=>({on:false,auto:true,src:'gps',mi:0,st:{},cur:'TX',stAuto:true,bat:'Balanced',start:null,simD:0,last:null,est:0});
 let S={role:'od',paid:{},pass:false,newLoad:true,det:{on:false,min:0,since:null},dvir:{done:false,def:[],day:null},dv:null,look:0,mode:'driver',scr:'home',tid:null,trip:newTrip(),scan:null,q:'',f:'All',modal:null,drawer:false};
 
 /* ---------- Saving on the phone ---------- */
@@ -404,7 +404,10 @@ function fleet(){
 }
 function truckRow(t){const n=nextSvc(t);return `<button class="row" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer" data-a="truck" data-v="${t.id}"><span class="tile">${ic('truck')}</span><div class="grow"><b>${esc(t.u)} · ${esc(t.mk)}</b><span class="mut">${esc(t.d?dn(t.d):'No driver')} · ${num(t.odo)} mi</span><div class="bar"><i class="${n&&n.w?'w':''}" style="width:${n?n.pct:0}%"></i></div></div>${chip(t.st)}</button>`}
 
-const hasGPS=()=>'geolocation' in navigator&&!inFrame;
+const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+// In the phone app, a native plugin keeps location running with the screen locked.
+const BG=NATIVE&&CAP.registerPlugin?CAP.registerPlugin('BackgroundGeolocation'):null;
+const hasGPS=()=>!!BG||'geolocation' in navigator&&!inFrame;
 function trip(){
  const tr=S.trip,entries=Object.entries(tr.st).filter(x=>x[1]>0),tot=entries.reduce((a,b)=>a+b[1],0)||1;
  const dv=S.dvir,dt=S.det,bill=Math.max(0,dt.min-DET_FREE);
@@ -419,10 +422,10 @@ function trip(){
  <p class="mut">${tr.stAuto?(inFrame?'Live GPS needs the installed app. Simulate driving shows detection on a route from Amarillo to Wichita.':'Miles are split at each state line from GPS, with no signal needed. Outside the lower 48 they go to the last state.'):'Miles count toward the state picked here. Change it when you cross a line.'}</p>
  <h2>Miles by state</h2>
  <div class="card">${entries.length?entries.map(([s,m])=>`<div class="sbar"><b>${esc(s)}</b><div class="bar"><i style="width:${m/tot*100}%"></i></div><span style="text-align:right">${m.toFixed(1)} mi</span></div>`).join(''):'<p class="mut">No miles on this trip yet.</p>'}
- <p class="mut" style="margin-top:8px">Start odometer: ${tr.start?num(tr.start):'entered when the trip starts'}</p></div>
+ ${tr.est>0.05?`<p class="mut" style="margin-top:8px">Includes ${tr.est.toFixed(1)} mi filled in while the phone was locked</p>`:''}<p class="mut" style="margin-top:8px">Start odometer: ${tr.start?num(tr.start):'entered when the trip starts'}</p></div>
  <h2>GPS battery mode</h2>
  <div class="seg" role="group" aria-label="Battery mode">${['Precise','Balanced','Saver'].map(b=>`<button data-a="bat" data-v="${b}" aria-pressed="${tr.bat===b}">${b}</button>`).join('')}</div>
- <p class="mut" style="margin-top:8px">Location logged every ${tr.bat==='Precise'?'15 seconds':tr.bat==='Balanced'?'1 minute':'5 minutes'}. Every mode stays within IFTA's 10-minute minimum. Keep the app open while driving; the store version tracks in the background.</p>
+ <p class="mut" style="margin-top:8px">Location logged every ${tr.bat==='Precise'?'15 seconds':tr.bat==='Balanced'?'1 minute':'5 minutes'}. Every mode stays within IFTA's 10-minute minimum. ${BG?'Keeps counting with the phone locked; a notification shows while the trip runs.':'On the website your phone pauses location while locked. When you unlock, the locked stretch is filled in as a straight line, a little under road miles. The phone app counts with the phone locked.'}</p>
  <h2>Detention timer</h2>
  <div class="card"><div class="row" style="padding:0;border:0"><span class="tile">${ic('clock')}</span><div class="grow"><b>${dt.on?'On site now':'Load 7731 · Midwest Grocers DC'}</b><span class="mut">${dt.on||dt.min?`${hm(detMin())} on site · first ${DET_FREE/60} hours free`:'Tap Arrived when you check in'}</span></div><div class="amt">${usd(Math.max(0,detMin()-DET_FREE)/60*DET_RATE)}</div></div>
  <div class="btns">${dt.on?`<button class="btn" data-a="depart">Departed</button>`:`<button class="btn" data-a="arrive">${dt.min?'Arrived again':'Arrived'}</button>`}</div>
@@ -603,7 +606,7 @@ let tt;
 function toast(msg,undo){const t=$('#ts');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',4000);}
 
 /* ---------- Trip tracking: real GPS, or simulated for trying it out ---------- */
-let timer=null,watch=null,lastPos=null,wake=null;
+let timer=null,watch=null,lastPos=null,wake=null,bgId=null,watchTok=0;
 function hav(a,b){const R=3958.8,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude);const h=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 /* ---------- State detection: offline state outlines (US Census via us-atlas), point-in-polygon ---------- */
 let GEO=null,geoP=null;
@@ -619,7 +622,7 @@ function addMiles(d,st){const tr=S.trip,k=st||tr.cur;tr.mi+=d;tr.st[k]=(tr.st[k]
 // Simulated drive along I-40 and I-35: Amarillo TX → Oklahoma City OK → Wichita KS
 const SIM=[[35.222,-101.831],[35.214,-100.249],[35.229,-99.881],[35.411,-99.404],[35.468,-97.516],[36.287,-97.288],[37.002,-97.331],[37.687,-97.330]].map(([a,b])=>({latitude:a,longitude:b}));
 function simAt(m){let left=m;for(let i=1;i<SIM.length;i++){const a=SIM[i-1],b=SIM[i],L=hav(a,b);if(left<=L){const t=left/L;return {latitude:a.latitude+(b.latitude-a.latitude)*t,longitude:a.longitude+(b.longitude-a.longitude)*t}}left-=L}return SIM[SIM.length-1]}
-function stopTracking(){clearInterval(timer);timer=null;if(watch!==null&&hasGPS())navigator.geolocation.clearWatch(watch);watch=null;lastPos=null;try{wake&&wake.release()}catch(e){}wake=null}
+function stopTracking(){clearInterval(timer);timer=null;watchTok++;if(bgId!==null)BG.removeWatcher({id:bgId}).catch(()=>{});bgId=null;if(watch!==null&&'geolocation' in navigator)navigator.geolocation.clearWatch(watch);watch=null;lastPos=null;try{wake&&wake.release()}catch(e){}wake=null}
 function track(){
  stopTracking();const tr=S.trip;
  if(tr.src==='sim'){
@@ -627,15 +630,38 @@ function track(){
   timer=setInterval(()=>{const t=S.trip;if(!t.on)return;const a=simAt(t.simD||0);t.simD=(t.simD||0)+3;const b=simAt(t.simD);const d=hav(a,b);if(!d){toast('Simulated route finished · end the trip');clearInterval(timer);return}noteState(b);addMiles(d,segState(a,b))},1000);return;
  }
  if(!hasGPS()){toast('This phone has no GPS access');return}
- try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
  const age={Precise:15e3,Balanced:6e4,Saver:3e5}[tr.bat]||6e4;
  loadGeo();
- watch=navigator.geolocation.watchPosition(p=>{
-  const c=p.coords;if(c.accuracy>150)return;
-  if(lastPos){const d=hav(lastPos,c);if(d<0.02)return;/* ignore jitter */if(d>(Date.now()-lastPos.t)/36e5*110+1){lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};return}/* ignore impossible jumps */noteState(c);addMiles(d,segState(lastPos,c))}
-  else noteState(c);
-  lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};
- },err=>{if(err.code===1)toast('Location is off · allow location for Everyday Trucker');else if(!lastPos)toast('Waiting for GPS signal')},{enableHighAccuracy:tr.bat!=='Saver',maximumAge:Math.min(age,6e4),timeout:12e4});
+ lastPos=tr.last||null;
+ if(BG){
+  const tok=watchTok;
+  const go=()=>BG.addWatcher({backgroundTitle:'Trip running · counting miles',backgroundMessage:'Everyday Trucker is counting miles by state. End the trip in the app to stop.',requestPermissions:true,stale:false,distanceFilter:{Precise:25,Balanced:80,Saver:250}[tr.bat]||80},(loc,err)=>{
+   if(err){if(err.code==='NOT_AUTHORIZED'){toast('Location is off · allow location for Everyday Trucker');if(confirm('Everyday Trucker needs your location to count trip miles. Open settings?'))BG.openSettings()}return}
+   if(loc)onFix(loc);
+  }).then(id=>{if(tok!==watchTok)BG.removeWatcher({id});else bgId=id}).catch(()=>{});
+  // Android 13+ needs permission to show the "trip running" notification.
+  let LN=null;try{LN=CAP.registerPlugin('LocalNotifications')}catch(e){}
+  Promise.resolve().then(()=>LN&&LN.requestPermissions()).catch(()=>{}).then(go);
+  return;
+ }
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+ watch=navigator.geolocation.watchPosition(p=>onFix(p.coords),err=>{if(err.code===1)toast('Location is off · allow location for Everyday Trucker');else if(!lastPos)toast('Waiting for GPS signal')},{enableHighAccuracy:tr.bat!=='Saver',maximumAge:Math.min(age,6e4),timeout:12e4});
+}
+// One GPS reading. Long stretches (e.g. after the phone was locked) are split into 1-mile pieces so each piece goes to the right state.
+function onFix(c){
+ if(!S.trip.on||c.accuracy>150)return;const tr=S.trip,now=Date.now(),here={latitude:c.latitude,longitude:c.longitude,t:now};
+ if(lastPos){
+  const d=hav(lastPos,c),gap=now-lastPos.t;if(d<0.02)return;/* ignore jitter */
+  if(d>gap/36e5*110+1){lastPos=tr.last=here;return}/* ignore impossible jumps */
+  if(d<=1){noteState(c);addMiles(d,segState(lastPos,c))}
+  else{
+   const n=Math.ceil(d),a=lastPos,p=t=>({latitude:a.latitude+(c.latitude-a.latitude)*t,longitude:a.longitude+(c.longitude-a.longitude)*t});
+   for(let i=0;i<n;i++)addMiles(d/n,segState(p(i/n),p((i+1)/n)));
+   if(tr.stAuto){const st=stateAt(c.latitude,c.longitude);if(st&&st!==tr.cur){tr.cur=st;tr.pend=null}}
+   if(gap>3*6e4&&d>2){tr.est=(tr.est||0)+d;toast(`Added ${d.toFixed(0)} mi from while the phone was locked`)}
+  }
+ }else noteState(c);
+ lastPos=tr.last=here;
 }
 function startTrip(src,auto,odo,st){
  const t=myTruck(),tr=S.trip;
@@ -644,7 +670,7 @@ function startTrip(src,auto,odo,st){
 }
 function stopTrip(saveIt){
  stopTracking();const tr=S.trip,t=myTruck();
- if(saveIt&&tr.mi>0){E.push({id:Date.now(),k:'trip',v:`Trip · ${Object.entries(tr.st).filter(x=>x[1]>0).map(([s,m])=>s+' '+m.toFixed(1)).join(', ')} mi`,a:0,d:ME(),t:t.id,w:TODAY,date:isoDay(),s:S.role==='cd'?'Submitted':'Self-approved',st:{...tr.st},o1:tr.start,o2:Math.round(t.odo)});MI[ME()]=(MI[ME()]||0)+tr.mi}
+ if(saveIt&&tr.mi>0){E.push({id:Date.now(),k:'trip',v:`Trip · ${Object.entries(tr.st).filter(x=>x[1]>0).map(([s,m])=>s+' '+m.toFixed(1)).join(', ')} mi${tr.est>0.05?` (${tr.est.toFixed(1)} filled in while locked)`:''}`,a:0,d:ME(),t:t.id,w:TODAY,date:isoDay(),s:S.role==='cd'?'Submitted':'Self-approved',st:{...tr.st},o1:tr.start,o2:Math.round(t.odo)});MI[ME()]=(MI[ME()]||0)+tr.mi}
  if(!saveIt)t.odo-=tr.mi;
  S.trip={...newTrip(),auto:tr.auto,bat:tr.bat,cur:tr.cur};S.pass=false;
 }
@@ -766,7 +792,7 @@ document.addEventListener('change',ev=>{
  if(el.id==='restore'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.E)||!Array.isArray(d.T))throw 0;stopTracking();try{localStorage.setItem(KEY,r.result)}catch(e){}load(r.result);saveNow();render();toast('Backup restored')}catch(e){toast('That file is not a Everyday Trucker backup')}};r.readAsText(el.files[0])}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&(S.modal||S.drawer)){S.modal=null;S.drawer=false;render()}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();else if(S.trip.on&&S.trip.src==='gps')track()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();else if(S.trip.on&&S.trip.src==='gps'&&!BG)track()});
 setInterval(()=>{if(S.det.on&&S.scr==='trip')soft()},30000);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.scr==='set')render()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

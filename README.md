@@ -23,7 +23,13 @@ git subtree split --prefix www -b gh-pages && git push -f origin gh-pages
 ```
 Also bump the cache name in `www/sw.js` (`et-v2` → `et-v3`) so phones pick up the new version.
 
-## Three ways to run it
+## Tracking with the phone locked
+
+Phones pause location for websites when the screen locks, so the website (option 2) can't count miles in the background. When you unlock, it fills in the locked stretch as a straight line, split by state and marked as filled in. That is a little under the real road miles.
+
+The phone apps (options 3 and 4) keep counting with the phone locked. They use `@capacitor-community/background-geolocation`. On Android a "Trip running" notification stays up while a trip runs; on iPhone the blue location pill shows.
+
+## Ways to run it
 
 **1. Try it on your computer**
 ```
@@ -36,14 +42,18 @@ npm run serve        # then open http://localhost:8080
 
 It opens full screen and works with no signal.
 
-**3. Build the store apps**
+**3. Android app without the store.** Every push to `main` builds it on GitHub (`.github/workflows/android.yml`). On an Android phone open **https://github.com/Kappey13/EverydayTrucker/releases/latest**, tap **EverydayTrucker.apk**, allow installs from your browser when asked, then **Install**. When it asks for location, choose **Allow all the time** or **While using the app**, and allow notifications.
+
+To keep updates installing over the old app on every phone, add two repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_B64` (a keystore with alias `everydaytrucker`, base64-encoded) and `ANDROID_KEYSTORE_PASSWORD`. Until then builds use a debug key kept in the Actions cache; if that cache expires, uninstall the old app first (download a backup from Settings before you do).
+
+**4. Build the store apps**
 ```
 npm install
 npx cap sync                 # copy www/ into the native projects after any change
 npx cap open android         # Android Studio → Build → Generate Signed Bundle (.aab) → Play Console
 npx cap open ios             # Xcode (Mac only) → Product → Archive → App Store Connect
 ```
-You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an Apple Developer account ($99/year) for iPhone. A Google Play developer account is a one-time $25.
+You need Android Studio for Android. You need a Mac with Xcode, CocoaPods and an Apple Developer account ($99/year) for iPhone. A Google Play developer account is a one-time $25. For iPhone background tracking, Info.plist already has the `location` background mode and the "Always" location text; Apple reviews apps that track in the background, so describe the trip tracking in the review notes.
 
 ## What works now
 - Every screen from the prototype: home, trips, scan, My Pay, money, trucks, docs, approvals, settings, four looks

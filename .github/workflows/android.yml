@@ -1,0 +1,58 @@
+name: Android app
+
+# Builds the Android app and puts it at
+# https://github.com/Kappey13/EverydayTrucker/releases/latest
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'android/**', 'package*.json', 'capacitor.config.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # Until the signing secret is added, keep the same debug key between builds
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Signing key
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/et.keystore"
+            echo "ET_KEYSTORE=$RUNNER_TEMP/et.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret; signing with a debug key"
+          fi
+      - name: Build
+        working-directory: android
+        env:
+          ET_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ET_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk EverydayTrucker.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android EverydayTrucker.apk --latest \
+            --title "Everyday Trucker for Android (build ${{ github.run_number }})" \
+            --notes "Open this page on your Android phone, tap EverydayTrucker.apk, then Install. Built from ${{ github.sha }}."

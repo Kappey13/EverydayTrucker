@@ -2,5 +2,8 @@
   "appId": "com.everydaytrucker.app",
   "appName": "Everyday Trucker",
   "webDir": "www",
-  "backgroundColor": "#0a3d26"
+  "backgroundColor": "#0a3d26",
+  "android": {
+    "useLegacyBridge": true
+  }
 }
