@@ -90,6 +90,7 @@ p{margin:0}
 .seg{display:flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .seg button{flex:1;min-height:38px;padding:0 11px;border:0;border-radius:999px;background:none;font-weight:600;font-size:14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}.av.lg{width:96px;height:96px;font-size:34px}.av.sm{width:28px;height:28px;font-size:11px}.brand img.av{border-radius:50%}.phbox{display:flex;align-items:center;gap:14px;margin:6px 0 12px}
 .tile{width:40px;height:40px;border-radius:calc(var(--rad) * .7);display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);flex:none}
 
 .hero{background:var(--card);border-radius:var(--rad);padding:18px}
@@ -244,6 +245,7 @@ const SAMPLE_NOTE0='Includes sample data · reset or clear it in Settings';
 const isoIn=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const D=[{id:'d0',n:'You (owner)',e:'1001',r:.65,pp:[{k:'CDL',no:'',exp:isoIn(870)},{k:'Medical card',no:'',exp:isoIn(78)}]},{id:'d1',n:'Marcus Hill',e:'1042',r:.62,pp:[{k:'CDL',no:'',exp:isoIn(612)},{k:'Medical card',no:'',exp:isoIn(21)}]},{id:'d2',n:'Dana Ortiz',e:'1057',r:.60,pp:[{k:'CDL',no:'',exp:isoIn(1290)},{k:'Medical card',no:'',exp:isoIn(-6)}]},{id:'d3',n:'Lee Carter',e:'1063',r:.60,pp:[{k:'CDL',no:'',exp:isoIn(340)},{k:'Medical card',no:'',exp:isoIn(178)}]}];
 const dpp=id=>{const d=D.find(x=>x.id===id);if(!d)return [];if(!Array.isArray(d.pp))d.pp=[];return d.pp};
+const av=(id,c='',ph)=>{const d=D.find(x=>x.id===id)||{n:''};ph=ph===undefined?d.ph:ph;if(ph)return `<img class="av ${c}" src="${esc(ph)}" alt="Photo of ${esc(d.n||'driver')}">`;const i=String(d.n||'').trim().split(/\s+/).filter(w=>/^\p{L}/u.test(w)&&!/^\(?owner\)?$/i.test(w)).map(w=>w[0]).slice(0,2).join('').toUpperCase();return `<span class="av ${c}" aria-hidden="true">${esc(i)||ic('users')}</span>`};
 const dn=id=>(D.find(d=>d.id===id)||{n:id?'Former driver':'No driver'}).n;
 const emp=id=>(D.find(d=>d.id===id)||{}).e||'';
 const CO0='Lone Oak Freight';
@@ -368,11 +370,13 @@ function applyLook(){
  $('#app').className=`nav-${inFrame?'top':'bottom'} home-${k.home} card-${k.card}`;
 }
 function tabs(){if(S.role==='oo')return [['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['money','Money','cash'],['trucks','My Truck','truck'],['docs','Docs','file']];return !ownerView()?[['home','Home','home'],['trip','Trip','route'],['scan','Scan','scan'],['pay','My Pay','cash'],['trucks','My Truck','truck'],['docs','Docs','file']]:[['home','Fleet','home'],['appr','Approvals','check'],['money','Money','cash'],['trucks','Trucks','truck'],['docs','Docs','file'],['set','Settings','gear']]}
+function keepD(){const g=i=>{const x=$('#'+i);return x?x.value:undefined};if(S.modal)S.modal.f={n:g('dnm'),e:g('demp'),r:g('drate')}}
+function shrinkPhoto(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),n=Math.min(320,s),c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(u);no()};img.src=u})}
 function header(){
  const k=L[S.look]||L[0],t=myTruck();
  const co=esc(S.co||'Your company'),sub=S.role==='cd'?`${t?t.u:'No truck'}${emp(ME())?' · Employee '+emp(ME()):''} · ${co}`:S.role==='oo'?`${t?t.u:'No truck'} · ${S.co&&S.co!==CO0?esc(S.co):'Owner-operator'}`:S.mode==='driver'?`${t?t.u:'No truck'}${emp('d0')?' · Employee '+emp('d0'):''}`:`${co} · Owner`;
  return `${k.nav==='drawer'?`<button class="ib" data-a="drawer" aria-label="Open menu">${ic('menu')}</button>`:''}
- <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Everyday Trucker</b><span>${esc(sub)}</span></div></div>
+ <div class="brand">${!ownerView()&&(D.find(x=>x.id===ME())||{}).ph?av(ME()):'<img src="icons/icon-192.png" alt="">'}<div><b>Everyday Trucker</b><span>${esc(sub)}</span></div></div>
  ${S.role==='od'?`<div class="seg" role="group" aria-label="Mode"><button data-a="mode" data-v="driver" aria-pressed="${S.mode==='driver'}">Driver</button><button data-a="mode" data-v="owner" aria-pressed="${S.mode==='owner'}">Owner</button></div>`:''}
  <button class="ib" data-a="go" data-v="set" aria-label="Settings">${ic('gear')}</button>`;
 }
@@ -466,7 +470,7 @@ function pay(){
 }
 function payroll(){
  if(!D.some(x=>x.id!=='d0'))return '';
- return `<h2>Driver pay this week</h2>${D.filter(x=>x.id!=='d0').map(x=>x.id).map(d=>{const st=stmt(d),t=T.find(x=>x.d===d);return `<div class="card"><div class="row" style="padding:0;border:0"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">${t?esc(t.u):'No truck'} · ${num(st.mi)} mi × ${usd(st.p.r)}${st.det?' · detention '+usd(st.det):''}${st.owed?' · reimbursements '+usd(st.owed):''}</span></div><div class="amt">${usd(st.tot)}</div></div>
+ return `<h2>Driver pay this week</h2>${D.filter(x=>x.id!=='d0').map(x=>x.id).map(d=>{const st=stmt(d),t=T.find(x=>x.d===d);return `<div class="card"><div class="row" style="padding:0;border:0">${av(d)}<div class="grow"><b>${esc(dn(d))}</b><span class="mut">${t?esc(t.u):'No truck'} · ${num(st.mi)} mi × ${usd(st.p.r)}${st.det?' · detention '+usd(st.det):''}${st.owed?' · reimbursements '+usd(st.owed):''}</span></div><div class="amt">${usd(st.tot)}</div></div>
  ${(PDOC[d]||[]).length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;min-height:32px">${PDOC[d].length} supporting documents</summary>${PDOC[d].map(x=>`<div class="row"><span class="tile">${ic('file')}</span><div class="grow">${esc(x)}</div></div>`).join('')}</details>`:''}
  ${st.wait.length?`<p class="mut" style="margin-top:6px">${st.wait.length} expense${st.wait.length>1?'s':''} still waiting for approval</p>`:''}
  <div class="btns">${S.paid[d]?'<span class="chip">Paid</span>':`${st.wait.length?'<button class="btn sm gh" data-a="go" data-v="appr">Review expenses</button>':''}<button class="btn sm" data-a="paydrv" data-v="${d}">Approve and pay</button>`}</div></div>`}).join('')}`;
@@ -587,7 +591,7 @@ function truck(t){
  <h2>Papers</h2>
  <div class="card">${t.pp.map(([p,d],i)=>`<div class="row"><div class="grow"><b>${esc(p)}</b><span class="mut">${d?'Expires '+fmtDate(d):'No date yet'}</span>${ed?`<button class="btn sm gh" style="margin-top:6px;min-height:34px" data-a="tpaper" data-v="${i}">${d&&dLeft(d)<0?'Renew':'Update'}</button>`:''}</div>${expChip(d)}</div>`).join('')||'<p class="mut">No papers listed.</p>'}</div>
  ${own?`<h2>Assignment history</h2>
- <div class="card">${t.h.slice().reverse().map(([d,w,o])=>`<div class="row"><div class="grow"><b>${esc(dn(d))}</b><span class="mut">From ${esc(w)} · odometer ${num(o)}</span></div></div>`).join('')}</div>`:''}`;
+ <div class="card">${t.h.slice().reverse().map(([d,w,o])=>`<div class="row">${av(d,'sm')}<div class="grow"><b>${esc(dn(d))}</b><span class="mut">From ${esc(w)} · odometer ${num(o)}</span></div></div>`).join('')}</div>`:''}`;
 }
 
 function papersCard(id,own){
@@ -599,7 +603,7 @@ const paperWarn=()=>{const bad=dpp(ME()).filter(q=>q.exp&&dLeft(q.exp)<=30);retu
 function docs(){
  const cats=S.role==='cd'?['All','Fuel','Repair','BOL','Expense','Inspections','Driver papers']:['All','Fuel','Repair','BOL','Expense','Inspections','Truck papers','Driver papers','Inbox'];
  const cd=S.role==='cd',inbox=cd?0:DOCS.filter(d=>d.k==='Inbox').length;
- const own=ownerView(),pap=own?D.map(d=>`<h3 style="margin:12px 0 6px">${esc(d.n)}</h3>${papersCard(d.id,0)}`).join(''):papersCard(ME(),1);
+ const own=ownerView(),pap=own?D.map(d=>`<h3 style="margin:12px 0 6px;display:flex;align-items:center;gap:8px">${av(d.id,'sm')}${esc(d.n)}</h3>${papersCard(d.id,0)}`).join(''):papersCard(ME(),1);
  return `<h2 style="margin-top:4px">${own?'Driver papers':'Your papers'}</h2>${pap}<h2>All documents</h2><input id="q" type="search" placeholder="Search all documents" aria-label="Search documents" value="${esc(S.q)}">
  <div class="chips" style="margin-top:12px">${cats.map(c=>`<button data-a="filt" data-v="${c}" aria-pressed="${S.f===c}">${c}${c==='Inbox'&&inbox?' ('+inbox+')':''}</button>`).join('')}</div>
  <div class="card" id="dl" style="margin-top:12px">${docList()}</div>
@@ -641,7 +645,7 @@ function coCard(){
  if(S.role!=='od')return '';
  if(!ownerView())return `<h2 style="margin-top:4px">Company and drivers</h2><div class="card"><p class="mut">To change the company name or add, edit and remove drivers, switch to Owner mode.</p></div>`;
  return `<h2 style="margin-top:4px">Company</h2><div class="card"><div class="fld"><label for="co">Company name</label><input id="co" type="text" maxlength="60" value="${esc(S.co||'')}"></div><div class="btns"><button class="btn sm" data-a="cosave">Save name</button></div></div>
- <h2>Drivers</h2><div class="card">${D.map(d=>{const t=T.find(x=>x.d===d.id);return `<button class="row" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer" data-a="dedit" data-v="${d.id}"><span class="tile">${ic('users')}</span><div class="grow"><b>${esc(d.n)}</b><span class="mut">${[d.e?'Employee '+esc(d.e):'',t?esc(t.u):'No truck',usd(+d.r||0)+'/mi'].join(' · ')}</span></div><span class="chip">Edit</span></button>`}).join('')}
+ <h2>Drivers</h2><div class="card">${D.map(d=>{const t=T.find(x=>x.d===d.id);return `<button class="row" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer" data-a="dedit" data-v="${d.id}">${av(d.id)}<div class="grow"><b>${esc(d.n)}</b><span class="mut">${[d.e?'Employee '+esc(d.e):'',t?esc(t.u):'No truck',usd(+d.r||0)+'/mi'].join(' · ')}</span></div><span class="chip">Edit</span></button>`}).join('')}
  <div class="btns"><button class="btn sm" data-a="dadd">${ic('users')}Add a driver</button></div></div>`;
 }
 let deferredInstall=null;
@@ -677,11 +681,12 @@ function modal(){
  if(m.k==='goal')return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Weekly goal"><h3>Weekly income goal</h3>
  <div class="fld"><label for="goal">Goal ($ per week)</label><input id="goal" type="number" inputmode="decimal" min="0" step="50" value="${S.goal}"></div>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="goal2">Save goal</button></div></div>`;
- if(m.k==='dedit'){const d=m.add?{n:'',e:'',r:''}:D.find(x=>x.id===m.v)||{n:'',e:'',r:''},me=m.v==='d0';
+ if(m.k==='dedit'){const d=m.add?{n:'',e:'',r:''}:D.find(x=>x.id===m.v)||{n:'',e:'',r:''},me=m.v==='d0';const f=m.f||{},ph=m.ph!==undefined?m.ph:d.ph||'';
   return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${m.add?'Add a driver':'Edit driver'}"><h3>${m.add?'Add a driver':'Edit '+esc(d.n)}</h3>${me?'<p class="mut">This is you, the owner, when you drive.</p>':''}
- <div class="fld"><label for="dnm">Name</label><input id="dnm" type="text" maxlength="50" value="${esc(d.n)}"></div>
- <div class="fld"><label for="demp">Employee number</label><input id="demp" type="text" maxlength="20" value="${esc(d.e||'')}"></div>
- <div class="fld"><label for="drate">Pay per mile ($)</label><input id="drate" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.60" value="${d.r===''?'':esc(String(d.r))}"></div>
+ <div class="phbox">${m.add&&!ph?`<span class="av lg" aria-hidden="true">${ic('users')}</span>`:av(m.v,'lg',ph)}<div class="btns" style="margin:0"><label class="btn sm" for="dph" style="cursor:pointer">${ic('scan')}${ph?'Change photo':'Add photo'}<input id="dph" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>${ph?'<button class="btn sm gh" data-a="dphx">Remove photo</button>':''}</div></div>
+ <div class="fld"><label for="dnm">Name</label><input id="dnm" type="text" maxlength="50" value="${esc(f.n!==undefined?f.n:d.n)}"></div>
+ <div class="fld"><label for="demp">Employee number</label><input id="demp" type="text" maxlength="20" value="${esc(f.e!==undefined?f.e:d.e||'')}"></div>
+ <div class="fld"><label for="drate">Pay per mile ($)</label><input id="drate" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.60" value="${f.r!==undefined?esc(f.r):d.r===''?'':esc(String(d.r))}"></div>
  <div class="btns"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="dsave" data-v="${m.add?'':m.v}">${m.add?'Add driver':'Save'}</button></div>
  ${!m.add&&!me?`<div class="btns"><button class="btn gh sm" data-a="ddel" data-v="${m.v}">Remove this driver</button></div>`:''}</div>`}
  if(m.k==='tedit'){const x=m.add?{u:'',y:'',mk:'',vin:'',odo:'',pp:PAPERS.map(p=>[p,''])}:t;
@@ -950,8 +955,9 @@ document.addEventListener('click',ev=>{
    if(rs&&!(r>=0&&r<10)){toast('Pay per mile looks wrong');return}
    if(D.some(x=>x.id!==v&&x.n.toLowerCase()===n.toLowerCase())){toast(`You already have a driver called ${n}`);return}
    if(e&&D.some(x=>x.id!==v&&x.e===e)){toast(`Employee number ${e} is already used`);return}
-   if(!v){const id='d'+Date.now().toString(36);D.push({id,n,e,r:rs?r:0});MI[id]=0;S.modal=null;render();toast(`${n} added · use Transfer on a truck to give them one`);return}
-   Object.assign(D.find(x=>x.id===v),{n,e,r:rs?r:0});S.modal=null;render();toast(`${n} saved`);return}
+   const ph=S.modal&&S.modal.ph;if(!v){const id='d'+Date.now().toString(36);D.push(Object.assign({id,n,e,r:rs?r:0},ph?{ph}:{}));MI[id]=0;S.modal=null;render();toast(`${n} added · use Transfer on a truck to give them one`);return}
+   const dd=D.find(x=>x.id===v);Object.assign(dd,{n,e,r:rs?r:0});if(ph!==undefined){if(ph)dd.ph=ph;else delete dd.ph}S.modal=null;render();toast(`${n} saved`);return}
+  case 'dphx':keepD();S.modal.ph='';break;
   case 'ddel':S.modal={k:'confirm',title:`Remove ${dn(v)}?`,body:'Their truck becomes a spare. Trips, fuel and expenses they already entered stay.',ok:'Remove driver',go:'ddel2',v};break;
   case 'ddel2':{const i=D.findIndex(x=>x.id===v);if(i<0||v==='d0')break;const n=D[i].n;D.splice(i,1);T.forEach(x=>{if(x.d===v){x.d=null;if(x.st!=='In shop'&&x.st!=='Out of service')x.st='Spare'}});S.modal=null;render();toast(`${n} removed`);return}
   case 'tedit':S.modal={k:'tedit'};break;
@@ -1021,6 +1027,7 @@ document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='q'){S.q=el
 document.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='stsel'){S.trip.cur=el.value;S.trip.stAuto=false;el.blur();render();return}
+ if(el.id==='dph'&&el.files[0]&&S.modal){const m=S.modal;keepD();shrinkPhoto(el.files[0]).then(u=>{if(S.modal===m){m.ph=u;render();toast('Photo added · tap Save to keep it')}},()=>toast('Could not open that picture'));return}
  if(el.id==='file'&&el.files[0]){const f=el.files[0];S.scan={k:S.stype||'fuel',step:'read',name:f.name};render();
   if(/^image\//.test(f.type)){const r=new FileReader();r.onload=()=>{const sc=S.scan;if(!sc)return;sc.img=r.result;
     if(!OCR||sc.k==='paper'){sc.step='ok';render();return}
