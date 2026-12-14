@@ -48,7 +48,6 @@ repositories {
 // so the first scan works with no signal.
 configurations.all {
     exclude group: 'com.google.android.gms', module: 'play-services-mlkit-text-recognition'
-    exclude group: 'com.google.android.gms', module: 'play-services-mlkit-text-recognition-common'
 }
 
 dependencies {
