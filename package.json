@@ -1,8 +1,8 @@
 {
-  "name": "road-ledger",
+  "name": "everyday-trucker",
   "version": "1.0.0",
   "private": true,
-  "description": "Road Ledger: fuel, trips, IFTA miles, maintenance, expenses and documents for truckers and small fleets.",
+  "description": "Everyday Trucker: fuel, trips, IFTA miles, maintenance, expenses and documents for truckers and small fleets.",
   "scripts": {
     "serve": "npx --yes http-server www -p 8080 -c-1",
     "sync": "npx cap sync",

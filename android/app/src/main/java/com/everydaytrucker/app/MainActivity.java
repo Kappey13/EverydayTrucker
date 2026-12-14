@@ -1,4 +1,4 @@
-package com.roadledger.app;
+package com.everydaytrucker.app;
 
 import com.getcapacitor.BridgeActivity;
 

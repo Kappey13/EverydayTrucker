@@ -1,6 +1,6 @@
 {
-  "appId": "com.roadledger.app",
-  "appName": "Road Ledger",
+  "appId": "com.everydaytrucker.app",
+  "appName": "Everyday Trucker",
   "webDir": "www",
-  "backgroundColor": "#0b6b3a"
+  "backgroundColor": "#0a3d26"
 }

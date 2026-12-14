@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Road Ledger uses your location during a trip to count miles by state for IFTA. Tracking stops when the trip ends.</string>
+	<string>Everyday Trucker uses your location during a trip to count miles by state for IFTA. Tracking stops when the trip ends.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Road Ledger uses the camera to photograph receipts, invoices and bills of lading.</string>
+	<string>Everyday Trucker uses the camera to photograph receipts, invoices and bills of lading.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Road Ledger lets you pick photos of receipts and documents to file them.</string>
+	<string>Everyday Trucker lets you pick photos of receipts and documents to file them.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Road Ledger</string>
+        <string>Everyday Trucker</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

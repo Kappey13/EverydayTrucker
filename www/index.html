@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Road Ledger</title>
+<title>Everyday Trucker</title>
 <meta name="description" content="Fuel, trips, GPS miles by state, maintenance, expenses, pay and documents for truck drivers and fleet owners.">
-<meta name="theme-color" content="#0b6b3a">
+<meta name="theme-color" content="#0a3d26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Road Ledger">
+<meta name="apple-mobile-web-app-title" content="Everyday Trucker">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -27,9 +27,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 #app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;position:relative}
 header{order:0;background:var(--bar);color:var(--bar-ink);padding:calc(12px + var(--st)) 16px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
-.brand{flex:1}
-.brand b{display:block;font:var(--hw) 21px/1.1 var(--head);text-transform:var(--case)}
-.brand span{font-size:13px;opacity:.8}
+.brand{flex:1;display:flex;align-items:center;gap:10px}
+.brand img{width:36px;height:36px;border-radius:9px;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.brand b{display:block;font:var(--hw) 20px/1.05 var(--head);text-transform:var(--case)}
+.brand span{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand>div{flex:1}
 .ib{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
 header .seg{background:color-mix(in srgb,var(--bar-ink) 14%,transparent)}
 header .seg button[aria-pressed=true]{background:var(--bar-ink);color:var(--bar)}
@@ -72,7 +74,7 @@ p{margin:0}
 .bar i{display:block;height:100%;background:var(--acc)}
 .bar i.w{background:var(--hi)}
 .seg{display:flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.seg button{flex:1;min-height:38px;padding:0 12px;border:0;border-radius:999px;background:none;font-weight:600;font-size:14px;cursor:pointer}
+.seg button{flex:1;min-height:38px;padding:0 11px;border:0;border-radius:999px;background:none;font-weight:600;font-size:14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
 .tile{width:40px;height:40px;border-radius:calc(var(--rad) * .7);display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);flex:none}
 
@@ -160,9 +162,9 @@ input[type=text],input[type=search],input[type=number],textarea,select{width:100
 </head>
 <body>
 <div id="app" class="nav-top home-grid card-flat">
-  <header id="hd"><div class="brand"><b>Road Ledger</b><span>Loading…</span></div></header>
+  <header id="hd"><div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Everyday Trucker</b><span>Loading…</span></div></div></header>
   <nav id="nv" aria-label="Main"></nav>
-  <main id="mn"><p class="mut">Loading Road Ledger…</p></main>
+  <main id="mn"><p class="mut">Loading Everyday Trucker…</p></main>
 </div>
 <div id="dr"></div>
 <div id="md"></div>
@@ -291,7 +293,7 @@ function header(){
  const k=L[S.look]||L[0],t=myTruck();
  const sub=S.role==='cd'?`${t?t.u:'No truck'} · Employee 1042 · Lone Oak Freight`:S.role==='oo'?`${t?t.u:'No truck'} · Owner-operator`:S.mode==='driver'?`${t?t.u:'No truck'} · Employee 1001`:'Lone Oak Freight · Owner';
  return `${k.nav==='drawer'?`<button class="ib" data-a="drawer" aria-label="Open menu">${ic('menu')}</button>`:''}
- <div class="brand"><b>Road Ledger</b><span>${esc(sub)}</span></div>
+ <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Everyday Trucker</b><span>${esc(sub)}</span></div></div>
  ${S.role==='od'?`<div class="seg" role="group" aria-label="Mode"><button data-a="mode" data-v="driver" aria-pressed="${S.mode==='driver'}">Driver</button><button data-a="mode" data-v="owner" aria-pressed="${S.mode==='owner'}">Owner</button></div>`:''}
  <button class="ib" data-a="go" data-v="set" aria-label="Settings">${ic('gear')}</button>`;
 }
@@ -489,14 +491,14 @@ function settings(){
  <div class="btns"><button class="btn sm" data-a="backup">Download backup</button><label class="btn sm gh" for="restore" style="cursor:pointer">Restore backup<input id="restore" type="file" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
  <div class="btns"><button class="btn sm gh" data-a="reset" data-v="sample">Reset sample data</button><button class="btn sm gh" data-a="reset" data-v="empty">Clear all entries</button></div></div>
  ${installCard()}
- <p class="sample">Road Ledger ${VERSION}</p>`;
+ <p class="sample">Everyday Trucker ${VERSION}</p>`;
 }
 let deferredInstall=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function installCard(){
  if(standalone())return '';
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
- return `<h2>Install on your phone</h2><div class="card">${deferredInstall?`<p class="mut" style="margin-bottom:10px">Add Road Ledger to your home screen. It opens full screen and works offline.</p><button class="btn wide" data-a="install">Install Road Ledger</button>`:ios?'<p class="mut">In Safari, tap the Share button, then <b>Add to Home Screen</b>.</p>':'<p class="mut">In Chrome, open the ⋮ menu and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>'}</div>`;
+ return `<h2>Install on your phone</h2><div class="card">${deferredInstall?`<p class="mut" style="margin-bottom:10px">Add Everyday Trucker to your home screen. It opens full screen and works offline.</p><button class="btn wide" data-a="install">Install Everyday Trucker</button>`:ios?'<p class="mut">In Safari, tap the Share button, then <b>Add to Home Screen</b>.</p>':'<p class="mut">In Chrome, open the ⋮ menu and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>'}</div>`;
 }
 
 function modal(){
@@ -587,7 +589,7 @@ function track(){
   const c=p.coords;if(c.accuracy>150)return;
   if(lastPos){const d=hav(lastPos,c);if(d<0.02)return;/* ignore jitter */if(d>(Date.now()-lastPos.t)/36e5*110+1){lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};return}/* ignore impossible jumps */addMiles(d)}
   lastPos={latitude:c.latitude,longitude:c.longitude,t:Date.now()};
- },err=>{if(err.code===1)toast('Location is off · allow location for Road Ledger');else if(!lastPos)toast('Waiting for GPS signal')},{enableHighAccuracy:tr.bat!=='Saver',maximumAge:Math.min(age,6e4),timeout:12e4});
+ },err=>{if(err.code===1)toast('Location is off · allow location for Everyday Trucker');else if(!lastPos)toast('Waiting for GPS signal')},{enableHighAccuracy:tr.bat!=='Saver',maximumAge:Math.min(age,6e4),timeout:12e4});
 }
 function startTrip(src,auto,odo,st){
  const t=myTruck(),tr=S.trip;
@@ -690,10 +692,10 @@ document.addEventListener('click',ev=>{
   case 'back2':{const e=E.find(x=>x.id==v);e.s='Sent back';e.note=$('#note').value;S.modal=null;render();toast('Sent back with your note');return}
   case 'reimb':{const e=E.find(x=>x.id==v);e.s='Reimbursed';toast('Marked reimbursed');break}
   case 'filt':S.f=v;break;
-  case 'packet':toast(download(`road-ledger-ifta-${dayKey()}.csv`,iftaCsv(),'text/csv')?'IFTA CSV downloaded':'Download blocked on this device');return;
+  case 'packet':toast(download(`everyday-trucker-ifta-${dayKey()}.csv`,iftaCsv(),'text/csv')?'IFTA CSV downloaded':'Download blocked on this device');return;
   case 'copycode':try{navigator.clipboard.writeText('LOF-4827').then(()=>toast('Code copied'),()=>toast('Code: LOF-4827'))}catch(e){toast('Code: LOF-4827')}return;
   case 'newcode':toast('New code made · the old code stops working');return;
-  case 'backup':saveNow();toast(download(`road-ledger-backup-${dayKey()}.json`,localStorage.getItem(KEY)||'{}','application/json')?'Backup downloaded':'Download blocked on this device');return;
+  case 'backup':saveNow();toast(download(`everyday-trucker-backup-${dayKey()}.json`,localStorage.getItem(KEY)||'{}','application/json')?'Backup downloaded':'Download blocked on this device');return;
   case 'reset':S.modal={k:'confirm',title:v==='empty'?'Clear all entries?':'Reset sample data?',body:v==='empty'?'Removes every entry, document and invoice on this phone. Trucks and schedules stay. Download a backup first if you may need them.':'Replaces everything on this phone with the starting sample data.',ok:v==='empty'?'Clear entries':'Reset',go:'reset2',v};break;
   case 'reset2':resetData(v==='empty');render();toast(v==='empty'?'All entries cleared':'Sample data restored');return;
   case 'install':if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;render()})}return;
@@ -708,7 +710,7 @@ document.addEventListener('change',ev=>{
  if(el.id==='file'&&el.files[0]){const f=el.files[0];S.scan={k:S.stype||'fuel',step:'read',name:f.name};render();
   if(/^image\//.test(f.type)){const r=new FileReader();r.onload=()=>{if(S.scan){S.scan.img=r.result;S.scan.step='ok';render()}};r.onerror=()=>{if(S.scan){S.scan.step='ok';render()}};r.readAsDataURL(f)}
   else setTimeout(()=>{if(S.scan){S.scan.step='ok';render()}},400)}
- if(el.id==='restore'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.E)||!Array.isArray(d.T))throw 0;stopTracking();localStorage.setItem(KEY,r.result);load();render();toast('Backup restored')}catch(e){toast('That file is not a Road Ledger backup')}};r.readAsText(el.files[0])}
+ if(el.id==='restore'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.E)||!Array.isArray(d.T))throw 0;stopTracking();localStorage.setItem(KEY,r.result);load();render();toast('Backup restored')}catch(e){toast('That file is not a Everyday Trucker backup')}};r.readAsText(el.files[0])}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&(S.modal||S.drawer)){S.modal=null;S.drawer=false;render()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();else if(S.trip.on&&S.trip.src==='gps')track()});

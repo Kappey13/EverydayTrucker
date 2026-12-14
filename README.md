@@ -1,6 +1,6 @@
-# Road Ledger
+# Everyday Trucker
 
-Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents for owner-operators, company drivers and small-fleet owners. Built from the Road Ledger prototype.
+Fuel, trips, GPS miles by state (IFTA), maintenance, expenses, pay and documents for owner-operators, company drivers and small-fleet owners. Built from the Everyday Trucker prototype.
 
 ## What's here
 

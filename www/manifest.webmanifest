@@ -1,6 +1,6 @@
 {
-  "name": "Road Ledger",
-  "short_name": "Road Ledger",
+  "name": "Everyday Trucker",
+  "short_name": "Everyday Trucker",
   "description": "Fuel, trips, GPS miles by state, maintenance, expenses, pay and documents for truck drivers and fleet owners.",
   "id": "/",
   "start_url": "./",
@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#eef2ef",
-  "theme_color": "#0b6b3a",
+  "theme_color": "#0a3d26",
   "categories": ["business", "finance", "productivity"],
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
