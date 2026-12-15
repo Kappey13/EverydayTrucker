@@ -132,7 +132,7 @@ Record ids become globally unique strings (today some ids are numbers like `Date
 - Every place that changes data (`E.push`, `Object.assign(dd, …)`, status changes, deletes) goes through small helpers (`putRec(kind, rec)`, `delRec(kind, id)`) that update memory, save locally, and — when sharing is on — write to Firestore. In solo mode the helpers just do what the app does today.
 - Firestore's offline cache (IndexedDB) keeps everything readable and writable with no signal; writes queue and send on reconnect.
 - localStorage keeps device-only things: look, tour state, trip in progress, time zone setting, the solo-mode data.
-- `MI` (miles per driver) and pay statements are computed from entries rather than stored, so they agree on every phone.
+- `MI` (miles per driver) syncs as `miles/{driverId}`, written by that driver's phone (builder call, 2026-12-15: MI includes live trip miles not yet saved as entries, so it can't be recomputed from entries alone). Pay statements are computed from entries and MI as today.
 - The current "Owner" toggle (`auth2`) becomes real: with sharing on, the Owner view exists only for the owner's account; driver accounts get the company-driver view and no toggle.
 
 ### Leaving and deleting
