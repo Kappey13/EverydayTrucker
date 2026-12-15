@@ -1,6 +1,6 @@
 # Fleet sharing with Firebase — design
 
-Date: 2026-12-14 · Status: draft for approval
+Date: 2026-12-14 · Status: approved 2026-12-15
 
 ## Why
 
@@ -69,7 +69,7 @@ Company
   Sharing: off
   [ Turn on sharing ]   Lets your drivers use the app on their own phones.
 ```
-→ sign in (email + password, or "Continue with Google") → "Upload your trucks, drivers and papers? (Sample data stays behind.)" → sharing on:
+→ sign in with email + password or "Continue with Google" (owners never use phone sign-in) → "Upload your trucks, drivers and papers? (Sample data stays behind.)" → sharing on:
 ```
   Sharing: on · 3 drivers joined · last synced 2 min ago
   Join code: LOF-4827   [Share code]
@@ -81,12 +81,22 @@ Company
 Join your company
   Company code  [ LOF-4827 ]
   Your name     [ Marcus Hill ]
-  [ Sign in and send request ]
+  Cell number   [ (555) 555-0142 ]
+  [ Text me a code ]  →  Code [ ______ ]  [ Send request ]
 → "Waiting for Lone Oak Freight to approve you"
 → once approved: their truck, papers and pay appear; the app is in company-driver view.
 ```
 
 **Sync status** is a small line in Settings and a dot in the header only when something is waiting to send ("2 waiting to send · no signal"). No spinners blocking work.
+
+### Sign-in (decided by the business owner, 2026-12-15)
+
+- **Drivers sign in with their phone number** and a 6-digit text code. Nothing to remember; signing in again on a new phone is the same steps.
+- **Owners sign in with email + password or "Continue with Google"**, so they can also use the office computer. A "Forgot password" link sends a reset email.
+- On Android, phone and Google sign-in use the native Firebase plugin (`@capacitor-firebase/authentication`), which reads the text code automatically on most phones and handles Google's account picker; the result is passed into the web Firebase SDK so the rest of the app is the same everywhere. On the website, phone sign-in uses Firebase's invisible robot check (reCAPTCHA) and Google uses a popup.
+- Text messages cost a small amount each after Firebase's free allowance; the setup checklist turns on a budget alert and limits text sign-in to the US and Canada to stop abuse.
+- A driver's account is their phone number. If a driver gets a new number, the owner removes the old member and approves the new one, then links it to the same driver profile, so history is kept.
+- Tests use the Auth emulator, which accepts phone sign-in without sending real texts (codes are read from the emulator).
 
 ### Data online (Firestore)
 
@@ -133,7 +143,7 @@ Record ids become globally unique strings (today some ids are numbers like `Date
 
 ### Firebase project setup (for the business owner)
 
-A short guided checklist (in the README and as a one-page walkthrough): create project → enable Email/Password and Google sign-in → create Firestore and Storage → paste the web config into `www/fb-config.js` → deploy rules with one command. Budget alert set at a small amount so there are no surprise bills.
+A short guided checklist (in the README and as a one-page walkthrough): create project → enable Email/Password, Google and Phone sign-in (US + Canada only), add the Android app's signing fingerprint (needed for phone and Google sign-in) → create Firestore and Storage → paste the web config into `www/fb-config.js` → deploy rules with one command. Budget alert set at a small amount so there are no surprise bills.
 
 ## Testing
 
